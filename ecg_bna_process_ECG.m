@@ -13,11 +13,9 @@ site_ecg.recorded_hemisphere = upper(sites.target(end));
 % %filtering the LFP file
 % sites.LFP = eegfilt(sites.LFP,1/ts_original,4,[]);
 
-N_cycles=cfg.lfp.n_cycles;
 frequencies = cfg.lfp.foi;
 frequency_bands=cfg.lfp.frequency_bands;
-morlet_borders=1/min(frequencies)*N_cycles/2;
-s = N_cycles./(2*pi*frequencies);
+[~, s, morlet_borders] = ecg_bna_morlet_cycles(frequencies, cfg.lfp.n_cycles);
 
 ts=round(cfg.ecg.timestep/ts_original);
 

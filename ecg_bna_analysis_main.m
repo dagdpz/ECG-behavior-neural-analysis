@@ -144,7 +144,18 @@ for v = 1:length(versions)
                     %                     clear allSitesData;
                 end
                 
+                session_triggers = struct();
+                if cfg.process_LFP
+                    sr_lfp = unique([trials.TDT_LFPx_SR]);
+                    session_triggers.LFP = ecg_bna_resample_triggers_session(Triggers, blockstart, sr_lfp);
+                end
+                if cfg.process_MUA
+                    sr_mua = unique([trials.TDT_MUAx_SR]);
+                    session_triggers.MUA = ecg_bna_resample_triggers_session(Triggers, blockstart, sr_mua);
+                end
+
                 for s = 1:length(sitefiles) %% loop only through valid sites
+                    clear site_triggers site_triggered
                     if cfg.lfp.Reref==1 || cfg.lfp.runICA==1
                         sites = sitefiles(s).site;
                     else
@@ -155,39 +166,30 @@ for v = 1:length(versions)
                         cfg.to_trigger='MUA';
                         sr=unique([trials.TDT_MUAx_SR]);
                         cfg.ts_original=1/sr;
-                        site_prep    = ecg_bna_resampled_spectra(sites,cfg);
-                        n_samples_per_block=site_prep.mua.n_samples_per_block;
-                        site_triggers     = ecg_bna_resample_triggers(Triggers,[blocks;blockstart(blocks)],n_samples_per_block,site_prep.mua.sr);
-                        site_triggered                 = ecg_bna_compute_triggered_variables(site_prep,site_triggers,trials,cfg);
-                        triggered_session_MUA.sites(s) = site_triggered;
-                        triggered_session_MUA.session  = site_triggered.session;
+                        site_prep    = ecg_bna_prepare_site(sites,cfg);
+                        site_triggers = ecg_bna_prepare_site_triggers(site_prep, session_triggers.MUA, trials, cfg);
+                        triggered_site_data = ecg_bna_compute_triggered_variables(site_prep, site_triggers, cfg);
+                        if cfg.plot_per_site
+                            ecg_bna_plot_triggered_site(triggered_site_data, cfg);
+                        end
                     end
                     
                     if cfg.process_LFP
                         cfg.to_trigger='LFP';
                         sr=unique([trials.TDT_LFPx_SR]);
                         cfg.ts_original=1/sr;
-                        site_prep    = ecg_bna_resampled_spectra(sites,cfg);
-                        n_samples_per_block=site_prep.lfp.n_samples_per_block;
-                        site_triggers     = ecg_bna_resample_triggers(Triggers,[blocks;blockstart(blocks)],n_samples_per_block,site_prep.lfp.sr);
-                        site_triggered                 = ecg_bna_compute_triggered_variables(site_prep,site_triggers,trials,cfg);
-                        triggered_session_LFP.sites(s) = site_triggered;
-                        triggered_session_LFP.session  = site_triggered.session;
+                        site_prep    = ecg_bna_prepare_site(sites,cfg);
+                        site_triggers = ecg_bna_prepare_site_triggers(site_prep, session_triggers.LFP, trials, cfg);
+                        tic
+                        triggered_site_data = ecg_bna_compute_triggered_variables(site_prep, site_triggers, cfg);
+                        toc
+                        if cfg.plot_per_site
+                            ecg_bna_plot_triggered_site(triggered_site_data, cfg);
+                        end
                     end
                     
                 end
-                if cfg.process_MUA
-                    triggered_session_data=triggered_session_MUA;
-                    save(fullfile(cfg.fldr.LFP_sessions, ['Triggered_session_' triggered_session_MUA.session '.mat']), 'triggered_session_data');
-                    clear triggered_session_MUA triggered_session_data;
-                end
-                
-                if cfg.process_LFP
-                    triggered_session_data=triggered_session_LFP;
-                    save(fullfile(cfg.fldr.LFP_sessions, ['Triggered_session_' triggered_session_LFP.session '.mat']), 'triggered_session_data');
-                    clear triggered_session_LFP triggered_session_data;
-                end
-                clear site_prep site_triggers site_triggered;
+                clear site_prep site_triggers site_triggered session_triggers;
             end
         end
     end

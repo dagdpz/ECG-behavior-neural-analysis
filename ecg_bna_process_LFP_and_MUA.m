@@ -20,12 +20,9 @@ else
     rawLFP = sites.LFP;
 end
 
-N_cycles=cfg.lfp.n_cycles;
 frequencies = cfg.lfp.foi;
 frequency_bands=cfg.lfp.frequency_bands;
-morlet_borders=1/min(frequencies)*N_cycles/2;
-s = N_cycles./(2*pi*frequencies);
-%s = repmat(0.05,size(frequencies));
+[~, s, morlet_borders] = ecg_bna_morlet_cycles(frequencies, cfg.lfp.n_cycles);
 
 ts=round(cfg.lfp.timestep/ts_LFP);
 
