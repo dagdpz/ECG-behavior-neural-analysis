@@ -91,8 +91,8 @@ for t=1:numel(target_combined)
             norm=vertcat(ev(:,e).normalized);
             itpc=vertcat(norm.itpc);
             pow=vertcat(norm.pow);
-            DAT.(monkey).(target).(condition).itpc=vertcat(itpc.mean);
-            DAT.(monkey).(target).(condition).pow=vertcat(pow.mean);
+            DAT.(monkey).(target).(condition).itpc=stack_site_maps(itpc);
+            DAT.(monkey).(target).(condition).pow=stack_site_maps(pow);
         end
     end
 end

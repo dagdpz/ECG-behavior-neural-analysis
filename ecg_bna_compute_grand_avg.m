@@ -1,6 +1,6 @@
 function tar = ecg_bna_compute_grand_avg(cfg,withunits)
 
-reprocess=0;
+reprocess=01;
 reprocess2=0;
 plotit=1;
 fileName = fullfile([cfg.fldr.LFP_root filesep cfg.monkey,'_',cfg.analyse_states{1, 2} ,'_Triggered_target_wise_Grand_grand_avg_sessions_sites',withunits,'.mat']);
@@ -46,7 +46,7 @@ if reprocess
             ntrigs=vertcat(ntrigs.ntriggers);
             
             
-            if isempty(con.event) || any(ntrigs<cfg.lfp.min_triggers_per_condition) 
+            if isempty(con.event) % || any(ntrigs<cfg.lfp.min_triggers_per_condition) 
                 sites(s).all_conditions_present = 0;
                 continue;
             end
@@ -59,21 +59,21 @@ if reprocess
                 time      = event.time;
                 tfr_time  = event.tfr_time;                
                 
-                evoked    = squeeze(event.normalized.evoked.mean)';
+                evoked    = squeeze(event.normalized.evoked.mean);
                 itpc      = squeeze(event.normalized.itpc.mean);
                 power     = squeeze(event.normalized.pow.mean);
                 itpcbp    = squeeze(event.normalized.itpcbp.mean);
                 powerbp   = squeeze(event.normalized.powbp.mean);
                 
                 
-                evokedR       = squeeze(event.observed.evoked.mean)';
+                evokedR       = squeeze(event.observed.evoked.mean);
                 itpcR      = squeeze(event.observed.itpc.mean);
                 powerR     = squeeze(event.observed.pow.mean);
                 itpcbpR    = squeeze(event.observed.itpcbp.mean);
                 powerbpR   = squeeze(event.observed.powbp.mean);
                 
                 
-                evokedS       = squeeze(event.surrogate.evoked.mean)';
+                evokedS       = squeeze(event.surrogate.evoked.mean);
                 itpcS      = squeeze(event.surrogate.itpc.mean);
                 powerS     = squeeze(event.surrogate.pow.mean);
                 itpcbpS    = squeeze(event.surrogate.itpcbp.mean);
@@ -90,7 +90,7 @@ if reprocess
                 max_powbp=tmp(max_powbp_idx+add_index);
                 max_powbp_time=time(max_powbp_idx)';
                 
-                evoked_sig     =squeeze(event.significance.evoked)'; %% weird dimension thing
+                evoked_sig     =squeeze(event.significance.evoked);
                 itpc_sig    =squeeze(event.significance.itpc);
                 pow_sig     =squeeze(event.significance.pow);
                 itpcbp_sig  =squeeze(event.significance.itpcbp);
@@ -188,6 +188,7 @@ if reprocess2
             
             for e=1:size(cfg.analyse_states,1)
                 to_cat={'evoked','pow','itpc','powbp','itpcbp',};
+                kept = struct();
                 for n_cat=1:numel(to_cat)
                     CN=to_cat{n_cat};
                     switch CN
@@ -201,42 +202,56 @@ if reprocess2
                     end
                     CAT=cat(3,events(:,e).(CN));
                     CATsigabs=abs(cat(3,events(:,e).([CN '_sig'])));
-                    %CATsig=cat(3,events(:,e).([CN '_sig']));
-                    CATsigsigned=CATsigabs(fstart:end,:,:).*sign(CAT(fstart:end,:,:));
-                    CAT_R=cat(3,events(:,e).([CN '_R']));
-                    CAT_S=cat(3,events(:,e).([CN '_S']));
+                    if strcmp(CN,'evoked')
+                        CAT=as_time_rows(CAT);
+                        CATsigabs=as_time_rows(CATsigabs);
+                    end
+                    CAT=force_site_dim(CAT);
+                    CATsigabs=force_site_dim(CATsigabs);
+                    [CAT, keep]=keep_finite_sites(CAT);
+                    if any(keep)
+                        CATsigabs=CATsigabs(:,:,keep);
+                    end
+                    kept.(CN)=CAT;
+                    CAT=CAT(fstart:end,:,:);
+                    CATsigabs=CATsigabs(fstart:end,:,:);
+                    CATsigsigned=CATsigabs.*sign(CAT);
                     
-                    E.(CN)=mean(CAT(fstart:end,:,:),3);
-                    E.([CN '_sig'])=mean(CATsigabs(fstart:end,:,:),3)*100;
-                    %CATsig=CATsig(fstart:end,:,:);
-                    E.([CN '_sig_pos'])=mean(CATsigsigned==1,3)*100;
-                    E.([CN '_sig_neg'])=mean(CATsigsigned==-1,3)*-100;
-                    E.([CN '_sig_signed'])=mean(CATsigsigned(fstart:end,:,:),3)*100;
-                    %if ismember(CN,{'pow','itpc'})
-                    %[E.([CN '_popsig']), E.([CN '_poppval'])]=ecg_bna_population_significance_nonparametric(CAT_R(fstart:end,:,:),CAT_S(fstart:end,:,:));
-                    [E.([CN '_popsig']), E.([CN '_poppval'])]=ecg_bna_population_significance_normalized_parametric(CAT(fstart:end,:,:));
+                    E.(CN)=mean(CAT,3,'omitnan');
+                    E.([CN '_sig'])=mean(CATsigabs,3,'omitnan')*100;
+                    E.([CN '_sig_pos'])=mean(CATsigsigned==1,3,'omitnan')*100;
+                    E.([CN '_sig_neg'])=mean(CATsigsigned==-1,3,'omitnan')*-100;
+                    E.([CN '_sig_signed'])=mean(CATsigsigned,3,'omitnan')*100;
+                    if size(CAT,3) >= 2 && any(isfinite(CAT(:)))
+                        [E.([CN '_popsig']), E.([CN '_poppval'])]=ecg_bna_population_significance_normalized_parametric(CAT);
+                    else
+                        E.([CN '_popsig'])=nan(size(CAT,1), size(CAT,2));
+                        E.([CN '_poppval'])=E.([CN '_popsig']);
+                    end
                    
-                    %end
+                    if ismember(CN,{'powbp','itpcbp','evoked'})
+                        E.([CN '_p'])= ecg_bna_population_significant_n_bins(CATsigabs);
+                    end
                     if ismember(CN,{'powbp','itpcbp'})
-                        E.([CN '_p'])= ecg_bna_population_significant_n_bins(CATsigabs(fstart:end,:,:));
                         tmp_max=[events(:,e).(['max_' CN])];
                         tmp_time=[events(:,e).(['max_' CN '_time'])];
+                        if any(keep)
+                            tmp_max=tmp_max(:,keep);
+                            tmp_time=tmp_time(:,keep);
+                        end
                         E.(['max_' CN])=    tmp_max(fstart:end,:)  ;
                         E.(['max_' CN '_time'])=    tmp_time(fstart:end,:);
                     end
                 end
                 
-                E.itpcbp_p= ecg_bna_population_significant_n_bins(cat(3,events(:,e).itpcbp_sig));
-                E.powbp_p  = ecg_bna_population_significant_n_bins(cat(3,events(:,e).powbp_sig));
-                E.evoked_p = ecg_bna_population_significant_n_bins(cat(3,events(:,e).evoked_sig));
-                
-                E.nTriggers = mean(cat(3,events(:,e).nTriggers),3);
-                E.evoked_25      = prctile(cat(3,events(:,e).evoked),25,3);
-                E.evoked_75      = prctile(cat(3,events(:,e).evoked),75,3);
+                E.nTriggers = mean([events(:,e).nTriggers],'omitnan');
+                ev = kept.evoked;
+                E.evoked_25      = prctile(ev,25,3);
+                E.evoked_75      = prctile(ev,75,3);
                 E.tfr_time       = events(1,e).tfr_time;
                 E.evoked_time    = events(1,e).time;
-                E.evoked_std     = std(cat(3,events(:,e).evoked),0,3);
-                E.evoked_sterr   = sterr(cat(3,events(:,e).evoked),3);
+                E.evoked_std     = std(ev,0,3,'omitnan');
+                E.evoked_sterr   = E.evoked_std ./ sqrt(max(sum(isfinite(ev),3),1));
                 
                 NaNseparator=100/25;
                 concat.pow          = cat(2, concat.pow,        E.pow,        nan(size(E.pow, 1),        NaNseparator));
@@ -263,7 +278,8 @@ if reprocess2
             tar(t).con(c).concat=concat;
         end
         tar(t).target = targets{t};
-        tar(t).nSites = length(target_sites);
+        tar(t).nSitesLoaded = numel(target_sites);
+        tar(t).nSites = count_finite_lfp_sites(target_sites);
     end
     save(fileName,'tar')
 else
@@ -385,8 +401,8 @@ if plotit
                 colormap(cm);
             end
             
-            results_file{c} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' sites ',withunits]);
-            mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],mtitsettings{:})
+            results_file{c} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ',withunits]);
+            mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits],mtitsettings{:})
             
         end
         
@@ -407,13 +423,12 @@ if plotit
         E=cfg.analyse_states{e,1};
         
         for t = 1: length(targets)
+            if tar(t).nSites == 0
+                continue;
+            end
             for c = 1:length(cond)
                 k=t+(c-1)*length(targets);
-                % create figure
                 h(c,t) = figure('units','normalized','position',[0 0 1 1]);
-                if tar(t).nSites == 0
-                    continue;
-                end
                 
                 tfr_time=tar(t).con(c).(E).tfr_time;
                 tfr_events=get_ticks_and_labels(tfr_time,cfg.analyse_states(e,1));
@@ -1186,19 +1201,35 @@ if plotit
             end
             h = figure('Name',['Max ITPCbp/POWbp in ' E ' of Target=' tar(t).target],'NumberTitle','off');
             for c = 1:length(cond)
+                hItpc = [];
+                labItpc = {};
+                hPow = [];
+                labPow = {};
                 for fb = 1: length(freqb)
                     % itpcbp
                     subplot(length(cond),2,2*c-1)
-                    scatter(tar(t).con(c).(E).max_itpcbp_time(fb,:),tar(t).con(c).(E).max_itpcbp(fb,:),15,colsbp(fb,:))
                     hold on
+                    tIt = tar(t).con(c).(E).max_itpcbp_time(fb,:);
+                    vIt = tar(t).con(c).(E).max_itpcbp(fb,:);
+                    useIt = isfinite(tIt) & isfinite(vIt);
+                    if any(useIt)
+                        hItpc(end+1) = scatter(tIt(useIt), vIt(useIt), 15, colsbp(fb,:)); %#ok<SAGROW>
+                        labItpc{end+1} = freqb{fb}; %#ok<SAGROW>
+                    end
                     title([' max itpc-bp in ', strrep(cond{c},'_',' '),' for ',num2str(tar(t).nSites),...
                         ' sites,',num2str(tar(t).con(c).(E).nTriggers),' avg nTriggers'],'FontSize',6,'Interpreter','latex');
                     xlabel('time (s)','Interpreter','latex'), ylabel('Max ITPC value','Interpreter','latex');
                     
                     % powbp
                     subplot(length(cond),2,2*c)
-                    scatter(tar(t).con(c).(E).max_powbp_time(fb,:),tar(t).con(c).(E).max_powbp(fb,:),15,colsbp(fb,:))
                     hold on
+                    tPw = tar(t).con(c).(E).max_powbp_time(fb,:);
+                    vPw = tar(t).con(c).(E).max_powbp(fb,:);
+                    usePw = isfinite(tPw) & isfinite(vPw);
+                    if any(usePw)
+                        hPow(end+1) = scatter(tPw(usePw), vPw(usePw), 15, colsbp(fb,:)); %#ok<SAGROW>
+                        labPow{end+1} = freqb{fb}; %#ok<SAGROW>
+                    end
                     title([' max power-bp in ', strrep(cond{c},'_',' '),' for ',num2str(tar(t).nSites),...
                         ' sites,',num2str(tar(t).con(c).concat.nTriggers),' avg nTriggers'],'FontSize',6,'Interpreter','latex');
                     xlabel('time (s)','Interpreter','latex'), ylabel('Max POWER value','Interpreter','latex');
@@ -1206,12 +1237,18 @@ if plotit
                 end
                 
                 subplot(length(cond),2,2*c-1)
-                plot([0,0],get(gca,'ylim'),'k--')
+                plot([0,0],get(gca,'ylim'),'k--','HandleVisibility','off')
+                if ~isempty(hItpc)
+                    legend(hItpc, labItpc, 'FontSize', 5)
+                    legend('boxoff')
+                end
                 
                 subplot(length(cond),2,2*c)
-                plot([0,0],get(gca,'ylim'),'k--')
-                legend(freqb,'FontSize',5)
-                legend('boxoff')
+                plot([0,0],get(gca,'ylim'),'k--','HandleVisibility','off')
+                if ~isempty(hPow)
+                    legend(hPow, labPow, 'FontSize', 5)
+                    legend('boxoff')
+                end
                 
             end
             mtit([strrep(tar(t).target,'_','-') '-' E],mtitsettings{:});
@@ -1334,6 +1371,48 @@ function clearall
 close all,
 clear results_file sph h collim
 clc
+end
+
+function x = force_site_dim(x)
+if ndims(x) < 3
+    x = reshape(x, size(x,1), size(x,2), 1);
+end
+end
+
+function x = as_time_rows(x)
+% Evoked only: time on dim 2, sites on dim 3.
+if size(x,1) > 1 && size(x,2) == 1
+    x = permute(x, [2 1 3]);
+end
+x = reshape(x, 1, size(x,2), []);
+end
+
+function [x, keep] = keep_finite_sites(x)
+keep = reshape(any(any(isfinite(x), 1), 2), 1, []);
+if any(keep)
+    x = x(:,:,keep);
+end
+end
+
+function n = count_finite_lfp_sites(target_sites)
+n = 0;
+for i = 1:numel(target_sites)
+    finite = false;
+    for c = 1:numel(target_sites(i).condition)
+        if ~isfield(target_sites(i).condition(c), 'event')
+            continue
+        end
+        ev = target_sites(i).condition(c).event;
+        for e = 1:numel(ev)
+            if isfield(ev(e), 'pow') && any(isfinite(ev(e).pow(:)))
+                finite = true;
+            elseif isfield(ev(e), 'evoked') && any(isfinite(ev(e).evoked(:)))
+                finite = true;
+            end
+        end
+    end
+    n = n + finite;
+end
 end
 
 function out=smoothit(in,half_win,gaussian_kernel)

@@ -203,29 +203,16 @@ for v = 1:length(versions)
  %       cfg.site_IDS=keys.tuning_table(2:end,find_column_index(keys.tuning_table,'site_ID'));
         
         if cfg.process_MUA
-            cfg.site_IDS = ecg_bna_get_R_peak_units(cfg);
-            %ecg_bna_compute_grand_avg_mua(cfg,'all');
-            ecg_bna_compute_grand_avg_mua(cfg,'w_units');
-            ecg_bna_compute_grand_avg_mua(cfg,'wo_units');
-            
-            %             load('Y:\Projects\Pulv_bodysignal\LFP\Figures\cueresponsivesites.mat');
-            %             cfg.site_IDS=cueresponsivesites;
-            %             grand_avg = ecg_bna_compute_grand_avg_mua(cfg,'w_units');
+            ecg_bna_compute_grand_avg_mua(cfg,'all');
         end
         
         if cfg.process_LFP
             %cfg.site_IDS = ecg_bna_get_R_peak_units(cfg);
-            %ecg_bna_compute_grand_avg(cfg,'all');
+            ecg_bna_compute_grand_avg(cfg,'all');
             cfg.combine_monkeys=0;
             ecg_bna_population_comparisons(cfg);
             cfg.combine_monkeys=1;
             ecg_bna_population_comparisons(cfg);
-%             ecg_bna_compute_grand_avg(cfg,'w_units');
-%             ecg_bna_compute_grand_avg(cfg,'wo_units');
-            
-            %             load('Y:\Projects\Pulv_bodysignal\LFP\Figures\cueresponsivesites.mat');
-            %             cfg.site_IDS=cueresponsivesites;
-            %             grand_avg = ecg_bna_compute_grand_avg(cfg,'w_units');
         end
         
         if cfg.process_spikes

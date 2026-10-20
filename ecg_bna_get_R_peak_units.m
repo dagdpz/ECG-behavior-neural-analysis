@@ -48,9 +48,9 @@ for f = 1:length(all_lfp_data)
         
         
         sig=event.significance.itpc;        
-        sig_around_tf=squeeze(sig(1,freq_idx,time_idx));
+        sig_around_tf=squeeze(sig(freq_idx,time_idx));
         sigbp=event.significance.itpcbp; 
-        sigbp_around_tf=squeeze(sigbp(1,5,time_idx));     
+        sigbp_around_tf=squeeze(sigbp(5,time_idx));     
         
         mean_bins_sig=sum(sum(sig_around_tf))/numel(sig_around_tf);
         mean_bins_sigbp=sum(sum(sigbp_around_tf))/numel(sigbp_around_tf);

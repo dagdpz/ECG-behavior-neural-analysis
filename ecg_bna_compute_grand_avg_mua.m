@@ -57,16 +57,16 @@ if reprocess
                 nTriggers = event.observed.ntriggers;
                 time      = event.time;
                 evoked_time  = event.tfr_time;
-                evoked       = squeeze(event.normalized.evoked.mean)';
-                evoked_observed       = squeeze(event.observed.evoked.mean)';
-                evoked_observed_std       = squeeze(event.observed.evoked.std)';
-                evoked_surrogate       = squeeze(event.surrogate.evoked.mean)';
-                evoked_surrogate_std       = squeeze(event.surrogate.evoked.std)';
+                evoked       = squeeze(event.normalized.evoked.mean);
+                evoked_observed       = squeeze(event.observed.evoked.mean);
+                evoked_observed_std       = squeeze(event.observed.evoked.std);
+                evoked_surrogate       = squeeze(event.surrogate.evoked.mean);
+                evoked_surrogate_std       = squeeze(event.surrogate.evoked.std);
                 
 %                 p=event.prevspost.p;
 %                 h=event.prevspost.h;
                 
-                evoked_sig     =squeeze(abs(event.significance.evoked))'; %% weird dimension thing
+                evoked_sig     =squeeze(abs(event.significance.evoked));
                                 
                 sites(s).condition(c).event(e).nTriggers = nTriggers;
                 sites(s).condition(c).event(e).evoked = evoked;               
@@ -190,33 +190,41 @@ if reprocess2
                 %             evoked=zscore(cat(3,events(S,e).evoked),0,2);
                 %             evoked_observed=zscore(cat(3,events(S,e).evoked_observed),0,2);
                 %             evoked_surrogate=zscore(cat(3,events(S,e).evoked_surrogate),0,2);
-                evoked=cat(3,events(S,e).evoked);
-                evoked_observed=cat(3,events(S,e).evoked_observed);
-                evoked_surrogate=cat(3,events(S,e).evoked_surrogate);
+                evoked=as_time_rows(cat(3,events(S,e).evoked));
+                evoked_observed=as_time_rows(cat(3,events(S,e).evoked_observed));
+                evoked_surrogate=as_time_rows(cat(3,events(S,e).evoked_surrogate));
+                evoked_sig_sites=as_time_rows(cat(3,events(S,e).evoked_sig));
+                keep=reshape(any(isfinite(evoked),2),1,[]);
+                if any(keep)
+                    evoked=evoked(:,:,keep);
+                    evoked_observed=evoked_observed(:,:,keep);
+                    evoked_surrogate=evoked_surrogate(:,:,keep);
+                    evoked_sig_sites=evoked_sig_sites(:,:,keep);
+                end
                 
                 
-                E.evoked_p= ecg_bna_population_significant_n_bins(cat(3,events(:,e).evoked_sig));
-                E.nTriggers     = mean(cat(3,events(S,e).nTriggers),3);
-                E.evoked           = mean(evoked,3);
-                E.evoked_observed      = mean(evoked_observed,3);
-                E.evoked_surrogate  = mean(evoked_surrogate,3);
-                E.evoked_abs       = mean(abs(evoked),3);
-                E.evoked_abs_sterr = sterr(abs(evoked),3);
+                E.evoked_p= ecg_bna_population_significant_n_bins(evoked_sig_sites);
+                E.nTriggers     = mean(cat(3,events(S,e).nTriggers),3,'omitnan');
+                E.evoked           = mean(evoked,3,'omitnan');
+                E.evoked_observed      = mean(evoked_observed,3,'omitnan');
+                E.evoked_surrogate  = mean(evoked_surrogate,3,'omitnan');
+                E.evoked_abs       = mean(abs(evoked),3,'omitnan');
+                E.evoked_abs_sterr = std(abs(evoked),0,3,'omitnan') ./ sqrt(max(sum(isfinite(evoked),3),1));
                 E.evoked_abs_25    = prctile(abs(evoked),25,3);
                 E.evoked_abs_75    = prctile(abs(evoked),75,3);
                 E.evoked_25        = prctile(evoked,25,3);
                 E.evoked_75        = prctile(evoked,75,3);
                 E.evoked_time      = events(1,e).time;
-                E.evoked_std       = std(evoked,0,3);
-                E.evoked_observed_std  = std(evoked_observed,0,3);
-                E.evoked_sterr     = sterr(evoked,3);
-                E.evoked_observed_sterr= sterr(evoked_observed,3);
-                E.evoked_observed_abs  = mean(abs(evoked_observed),3);
-                E.evoked_observed_abs_std  = std(abs(evoked_observed),0,3);
-                E.evoked_observed_abs_sterr  = sterr(abs(evoked_observed),3);
-                E.evoked_sig       = mean(cat(3,events(S,e).evoked_sig),3);
-                E.evoked_abs_std   = std(abs(evoked),0,3);
-                E.evoked_sig_signed= mean(cat(3,events(S,e).evoked_sig).*sign(cat(3,events(S,e).evoked)),3);
+                E.evoked_std       = std(evoked,0,3,'omitnan');
+                E.evoked_observed_std  = std(evoked_observed,0,3,'omitnan');
+                E.evoked_sterr     = E.evoked_std ./ sqrt(max(sum(isfinite(evoked),3),1));
+                E.evoked_observed_sterr= E.evoked_observed_std ./ sqrt(max(sum(isfinite(evoked_observed),3),1));
+                E.evoked_observed_abs  = mean(abs(evoked_observed),3,'omitnan');
+                E.evoked_observed_abs_std  = std(abs(evoked_observed),0,3,'omitnan');
+                E.evoked_observed_abs_sterr  = E.evoked_observed_abs_std ./ sqrt(max(sum(isfinite(evoked_observed),3),1));
+                E.evoked_sig       = mean(evoked_sig_sites,3,'omitnan');
+                E.evoked_abs_std   = std(abs(evoked),0,3,'omitnan');
+                E.evoked_sig_signed= mean(evoked_sig_sites.*sign(evoked),3,'omitnan');
                 [E.evoked_popsig, E.evoked_poppval]=ecg_bna_population_significance_normalized_parametric(evoked);
                    
                 
@@ -243,7 +251,8 @@ if reprocess2
             tar(t).con(c).concat=concat;
         end
         tar(t).target = targets{t};
-        tar(t).nSites = sum(S);
+        tar(t).nSites = count_finite_sites(target_sites);
+        tar(t).nSitesLoaded = numel(target_sites);
     end
     save(fileName2,'tar')
 else
@@ -298,15 +307,25 @@ for t = 1: length(targets)
         hold on;
         lineProps={'color',[0 0 1]};
         %shadedErrorBar(1:numel(smoothed_mean),smoothed_mean,[smoothed_75-smoothed_mean;smoothed_mean-smoothed_25 ],lineProps,1);        
-        shadedErrorBar(1:numel(smoothed_mean),smoothed_mean,smoothed_std,lineProps,1);
+        shadedErrorBar(1:size(smoothed_mean,2),smoothed_mean,smoothed_std,lineProps,1);
         %plot(repmat(time,size(tar(t).con(c).evoked_avg,1),1)', squeeze(smoothed_mean)')
         
         xlabel('Time(s)'); ylabel('MUA evoked Potential');
         title(plot_names{sp},'fontsize',10,'interpreter','none');
-        add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)        
+        add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)
+
+        sp=2;
+        sph(c,sp,t)=subplot(2,1,sp);
+        ax=sph(c,sp,t);
+        hold on;
+        smoothed_sig=smoothit(tar(t).con(c).concat.evokedsig,half_win,gaussian_kernel);
+        plot(1:size(smoothed_sig,2),smoothed_sig,'color',[0 0 1]);
+        xlabel('Time(s)'); ylabel('sig. MUA [% of sites]');
+        title(plot_names{2},'fontsize',10,'interpreter','none');
+        add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)
         
-        results_file{c} = fullfile(cfg.fldr.MUA_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' sites ',withunits]);
-        mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        results_file{c} = fullfile(cfg.fldr.MUA_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ',withunits]);
+        mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
         
         export_fig(h(c,t),[results_file{c},'.pdf']);
     end
@@ -321,12 +340,11 @@ for e=1:size(cfg.analyse_states,1)
     E=cfg.analyse_states{e,1};
     
     for t = 1: length(targets)
+        if tar(t).nSites == 0
+            continue;
+        end
         for c = 1:length(cond)
-            % create figure
             h(c,t) = figure('units','normalized','position',[0 0 1 1]);
-            if tar(t).nSites == 0
-                continue;
-            end
             
             evoked_time                = tar(t).con(c).(E).evoked_time;
             tfr_events.onset        = find(evoked_time == 0);
@@ -440,12 +458,11 @@ for e=1:size(cfg.analyse_states,1)
     E=cfg.analyse_states{e,1};
     
     for t = 1: length(targets)
+        if tar(t).nSites == 0
+            continue;
+        end
         for c = 1:length(cond)
-            % create figure
             h(c,t) = figure('units','normalized','position',[0 0 1 1]);
-            if tar(t).nSites == 0
-                continue;
-            end
             
             evoked_time                = tar(t).con(c).(E).evoked_time;
             tfr_events.onset        = find(evoked_time == 0);
@@ -557,12 +574,11 @@ for e=1:size(cfg.analyse_states,1)
     h(e) = figure('units','normalized','position',[0 0 1 1]);
     k=0;
     for t = 1: length(targets)
+        if tar(t).nSites == 0
+            continue;
+        end
         for c = 1:length(cond)
             k=k+1;
-            % create figure
-            if tar(t).nSites == 0
-                continue;
-            end
             
             evoked_time                = tar(t).con(c).(E).evoked_time;
             evoked_p                   = tar(t).con(c).(E).evoked_p;
@@ -931,6 +947,30 @@ set(ax, 'xlim', [0 event_samples(end)] + 0.5);
 
 % add 0.5 since the time value is the center of the bin
 % add 0 at the beginning to make the y-axis visib
+end
+
+function x = as_time_rows(x)
+% Put time on dim 2: [T x 1 x N] and [1 x T x N] both become [1 x T x N].
+if size(x,1) > 1 && size(x,2) == 1
+    x = permute(x, [2 1 3]);
+end
+x = reshape(x, 1, size(x,2), []);
+end
+
+function n = count_finite_sites(target_sites)
+n = 0;
+for i = 1:numel(target_sites)
+    finite = false;
+    for c = 1:numel(target_sites(i).condition)
+        ev = target_sites(i).condition(c).event;
+        for e = 1:numel(ev)
+            if isfield(ev(e), 'evoked') && any(isfinite(ev(e).evoked(:)))
+                finite = true;
+            end
+        end
+    end
+    n = n + finite;
+end
 end
 
 function out=smoothit(in,half_win,gaussian_kernel)

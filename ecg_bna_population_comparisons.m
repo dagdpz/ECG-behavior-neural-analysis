@@ -115,8 +115,8 @@ if reprocess
                     norm=vertcat(ev(:,e).(normversion));
                     itpc=vertcat(norm.itpc);
                     pow=vertcat(norm.pow);
-                    DAT.(monkey).(target).(condition).event(e).itpc=vertcat(itpc.mean);
-                    DAT.(monkey).(target).(condition).event(e).pow=vertcat(pow.mean);
+                    DAT.(monkey).(target).(condition).event(e).itpc=stack_site_maps(itpc);
+                    DAT.(monkey).(target).(condition).event(e).pow=stack_site_maps(pow);
                 end
             end
         end
@@ -150,7 +150,8 @@ if reprocess2
                         n1='';
                         for cc=1:numel(comps1)
                             nc=conditions{comps1(cc)};
-                            c1(cc,:,:,:)=DAT.(monkey).(target).(nc).event(e).(par); %rest
+                            M=DAT.(monkey).(target).(nc).event(e).(par); % [nSites x F x T]
+                            c1(cc,:,:,:)=reshape(M,[1,size(M)]);
                             n1=[n1 '+' nc];
                         end
                         c1=squeeze(mean(c1,1));
@@ -160,7 +161,8 @@ if reprocess2
                         c2=zeros(0,0,0,0);
                         for cc=1:numel(comps2)
                             nc=conditions{comps2(cc)};
-                            c2(cc,:,:,:)=DAT.(monkey).(target).(conditions{comps2(cc)}).event(e).(par); %rest
+                            M=DAT.(monkey).(target).(conditions{comps2(cc)}).event(e).(par); % [nSites x F x T]
+                            c2(cc,:,:,:)=reshape(M,[1,size(M)]);
                             n2=[n2 '+' nc];
                         end
                         c2=squeeze(mean(c2,1));
@@ -191,8 +193,8 @@ if reprocess2
                     
                     for e=1:size(cfg.analyse_states,1)
                         
-                        c1=DAT.(monkey).(tar1).(condition).(par).event(e);
-                        c2=DAT.(monkey).(tar2).(condition).(par).event(e);
+                        c1=DAT.(monkey).(tar1).(condition).event(e).(par);
+                        c2=DAT.(monkey).(tar2).(condition).event(e).(par);
                         [mean_diff,sig,t_map]=cluster_test(c1,c2,'unpaired');
                         
                         compname=[tar1 '-' tar2];
