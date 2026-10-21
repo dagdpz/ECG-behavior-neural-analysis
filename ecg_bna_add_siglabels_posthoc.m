@@ -15,6 +15,12 @@ for c= 1:numel(site.condition)
     for e=1:numel(con.event)
         ev=con.event(e);
         t0=find(ev.time==0);
+        [~,prebin1] = min(abs(ev.time+0.11));
+        [~,prebin2] = min(abs(ev.time+0.01));
+        [~,postbin1] = min(abs(ev.time-0.1));
+        [~,postbin2] = min(abs(ev.time-0.2));
+        bins1=prebin1:prebin2;
+        bins2=postbin1:postbin2;
         
         nsigbins.pre=sum(abs(ev.significance.evoked(bins1)));
         nsigbins.post=sum(abs(ev.significance.evoked(bins2)));

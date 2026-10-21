@@ -1310,7 +1310,7 @@ if ismember(8,figstoplot)
             
             col=cfg.condition(c).color;
             mean_tp=  smoothit(con.evoked);
-            EB_tp=  smoothit(con.evoked_sterr);
+            EB_tp=  smoothit(con.evoked_sterr)* 1.96;
             lineProps={'color',col};
             shadedErrorBar(lfp_time,mean_tp,EB_tp,lineProps,1);
             box on
@@ -1332,7 +1332,7 @@ if ismember(8,figstoplot)
             
             col=cfg.condition(c).color;
             mean_tp=  smoothit(con.evoked);
-            EB_tp=  smoothit(con.evoked_sterr);
+            EB_tp=  smoothit(con.evoked_sterr)*1.96;
             lineProps={'color',col};
             shadedErrorBar(lfp_time,mean_tp,EB_tp,lineProps,1);
             box on
@@ -1374,7 +1374,7 @@ if ismember(8,figstoplot)
         end
     end
     
-    results_file=['Y:\Projects\Pulv_bodysignal\Figures\Fig8-CUE_' withunits];
+    results_file=['Y:\Projects\Pulv_bodysignal\Figures\Fig8-CUE_CI_' withunits];
     wanted_size=[50 30];
     set(h, 'Paperunits','centimeters','PaperSize', wanted_size,'PaperPositionMode', 'manual','PaperPosition', [0 0 wanted_size])    %
     export_fig(h, results_file, '-pdf'); %% how come this does not export most plots ??
