@@ -12,7 +12,6 @@ reprocess2=0;
 normversion = 'normalized'; %'real', 'subtraction'
 
 
-%target_comparisons={'dPul','VPL';'MD','VPL';'MD','dPul'};
 target_comparisons=cfg.lfp.compare_targets;
 condition_comparisons=cfg.lfp.compare_conditions;
 

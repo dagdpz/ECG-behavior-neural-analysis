@@ -1,7 +1,7 @@
 function tar = ecg_bna_compute_grand_avg(cfg,withunits)
 
-reprocess=01;
-reprocess2=0;
+reprocess=1;
+reprocess2=1;
 plotit=1;
 fileName = fullfile([cfg.fldr.LFP_root filesep cfg.monkey,'_',cfg.analyse_states{1, 2} ,'_Triggered_target_wise_Grand_grand_avg_sessions_sites',withunits,'.mat']);
 
@@ -46,7 +46,7 @@ if reprocess
             ntrigs=vertcat(ntrigs.ntriggers);
             
             
-            if isempty(con.event) % || any(ntrigs<cfg.lfp.min_triggers_per_condition) 
+            if isempty(con.event)  || all(ntrigs<=cfg.lfp.min_triggers_per_condition) 
                 sites(s).all_conditions_present = 0;
                 continue;
             end

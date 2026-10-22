@@ -45,7 +45,12 @@ if reprocess
         
         for c = 1:length(triggered_site_data.condition)
             con=triggered_site_data.condition(c);
-            if isempty(con.event)
+            
+            ntrigs=vertcat(con.event);
+            ntrigs=vertcat(ntrigs.observed);
+            ntrigs=vertcat(ntrigs.ntriggers);
+            
+            if isempty(con.event) || all(ntrigs<=cfg.lfp.min_triggers_per_condition) 
                 sites(s).all_conditions_present = 0;
                 continue;
             end
