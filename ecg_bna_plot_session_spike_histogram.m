@@ -118,12 +118,7 @@ for numTiming = 1:length(cfg.analyse_states)
             legend({L, 'jittered'})
         end
         filename= ['Raster_PSTH_Rintervals_' unit_ID, '__' target];
-        if v < 2016
-            sgtitleText = [Output.unit_ID '_' Output.target,'SNR: ' num2str(Output.quantSNR) '; Fano Factor: ' num2str(Output.stability_rating) '; % of ISIs < 3 ms: '  num2str(100 * Output.Single_rating) '%'];
-            mtit(sgtitleText,'xoff', 0, 'yoff', 0.2,'interpreter','none'); %% feel free to make this work with a cell, but suptitle is not a thing in matlab 2015
-        else
-            sgtitle(sgtitleText,'interpreter','none')
-        end
+        sgtitle(sgtitleText, 'Interpreter', 'none');
         
         saveas(gcf,[basepath_to_save, filesep, filename], 'fig')
         saveas(gcf,[basepath_to_save, filesep, filename], 'tiff')
@@ -153,12 +148,7 @@ for numTiming = 1:length(cfg.analyse_states)
             
         end
         
-        if v < 2016
-            sgtitleText = [Output.unit_ID '_' Output.target,'SNR: ' num2str(Output.quantSNR) '; Fano Factor: ' num2str(Output.stability_rating) '; % of ISIs < 3 ms: '  num2str(100 * Output.Single_rating) '%'];
-            mtit(sgtitleText,'xoff', 0, 'yoff', 0.2,'interpreter','none'); %% feel free to make this work with a cell, but suptitle is not a thing in matlab 2015
-        else
-            sgtitle(sgtitleText,'interpreter','none')
-        end
+        sgtitle(sgtitleText, 'Interpreter', 'none');
         
         filename = ['lowIBI_highIBI_Raster_PSTH_Rintervals_' Output.unit_ID '_' Output.target];
         export_fig(gcf,[basepath_to_save, filesep, filename], '-pdf','-transparent') % pdf by run

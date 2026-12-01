@@ -43,8 +43,13 @@ function plots_per_site( data, con,cfg, PlotMethod,varargin )
 
 
 results_folder=[cfg.fldr.([cfg.to_trigger '_sites']) filesep];
-bin_ts = max(1, round(cfg.lfp.timestep / cfg.ts_original));
-bin_s = bin_ts * cfg.ts_original;
+% bin width in seconds (new pipeline has no cfg.ts_original)
+if isfield(cfg, 'ts_original') && ~isempty(cfg.ts_original)
+    bin_ts = max(1, round(cfg.lfp.timestep / cfg.ts_original));
+    bin_s = bin_ts * cfg.ts_original;
+else
+    bin_s = cfg.lfp.timestep;
+end
 
 % number of subplots required
 plot_names={'POW','ITPC','Power_BP','ITPC_BP','LFP_Evoked','average phase'};
@@ -93,7 +98,7 @@ for cn= 1:numel(data.(con))
     
     %event_info = struct();
     NaNseparator = round(100/25);
-    for e = 1:size(cfg.analyse_states,1)%size(con_data, 2)
+    for e = 1:numel(cfg.WINDOWS)
         pow_sgnf        =con_data(e).significance.pow;
         itpc_sgnf       =con_data(e).significance.itpc;
         itpcbp_sgnf     =con_data(e).significance.itpcbp;
@@ -318,9 +323,9 @@ for cn= 1:numel(data.(con))
     
     results_file = fullfile(results_folder, [data.site_ID '_' data.(con)(cn).label ' ' PlotMethod]);
     if strcmp(PlotMethod,'normalized')
-        mtit([plottitle   ' (' cfg.lfp.normalization ')'],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([plottitle   ' (' cfg.lfp.normalization ')'], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
     else
-        mtit(plottitle,'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle(plottitle, 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
     end
     
     
@@ -429,10 +434,19 @@ events.endsamples = [];
 offset = 0;
 for e = 1:numel(con_data)
     n_time = numel(con_data(e).tfr_time);
-    t_start = cfg.analyse_states{e, 4};
-    t_end = cfg.analyse_states{e, 5};
+    if isfield(cfg, 'WINDOWS') && numel(cfg.WINDOWS) >= e
+        t_start = cfg.WINDOWS(e).t_start_s;
+        t_end = cfg.WINDOWS(e).t_end_s;
+    else
+        t_start = con_data(e).tfr_time(1);
+        t_end = con_data(e).tfr_time(end);
+    end
 
-    onset_local = round(-t_start / bin_s) + 1;
+    % prefer actual 0-crossing in time vector when present
+    onset_local = find(con_data(e).tfr_time <= 0, 1, 'last');
+    if isempty(onset_local)
+        onset_local = round(-t_start / bin_s) + 1;
+    end
     onset_local = min(max(onset_local, 1), n_time);
 
     seg_start = offset + 1;
@@ -579,7 +593,7 @@ for cn= 1:numel(data.(con))
     concat.mua_std = [];
     
     ticksamples_mua=[];
-    for e = 1:size(cfg.analyse_states,1)% size(con_data, 2)
+    for e = 1:numel(cfg.WINDOWS)
         mua_sgnf        =con_data(e).significance.evoked;
         mua_mean        =con_data(e).(PlotMethod).evoked.mean;
         mua_std         =con_data(e).(PlotMethod).evoked.std;
@@ -643,9 +657,9 @@ for cn= 1:numel(data.(con))
     
     results_file = fullfile(results_folder, [data.site_ID '_' data.(con)(cn).label ' ' PlotMethod]);
     if strcmp(PlotMethod,'normalized')
-        mtit([plottitle ' ' PlotMethod ' (' cfg.lfp.normalization ')'],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([plottitle ' ' PlotMethod ' (' cfg.lfp.normalization ')'], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
         else
-        mtit([plottitle ' ' PlotMethod],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([plottitle ' ' PlotMethod], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
     end
     
     

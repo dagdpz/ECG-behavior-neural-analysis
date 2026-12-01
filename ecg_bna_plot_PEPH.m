@@ -34,11 +34,7 @@ for u = 1:length(fileList)
         end
     end
     
-    if matlab_year < 2016
-        mtit(sgtitleText,'interpreter','none'); 
-    else
-        sgtitle(sgtitleText,'interpreter','none')
-    end
+    sgtitle(sgtitleText, 'Interpreter', 'none');
     if to_export
     filename= [data.unitId, '__' data.target '_PEPH' ];
     export_fig(gcf,[dataFolder, filesep, filename], '-pdf','-transparent') % pdf by run
@@ -102,11 +98,7 @@ for u = 1:length(fileList)
         end
     end
     figure(f1)
-    if matlab_year < 2016
-        mtit(sgtitleText,'xoff',0,'yoff',0.05,'interpreter','none'); 
-    else
-        sgtitle(sgtitleText,'interpreter','none')
-    end
+    sgtitle(sgtitleText, 'Interpreter', 'none');
     
     if to_export
     filename= [data.unitId, '_' data.target '_Criteria' ];

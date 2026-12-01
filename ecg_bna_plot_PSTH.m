@@ -157,12 +157,7 @@ for flNum = 1:length(fileList)
     
     %%
     filename= ['Raster_PSTH_Rintervals_' unit_ID, '__' target];
-    if v < 2016
-        sgtitleText = [D.unit_ID '_' D.target,'SNR: ' num2str(D.quantSNR) '; Fano Factor: ' num2str(D.stability_rating) '; % of ISIs < 3 ms: '  num2str(100 * D.Single_rating) '%'];
-        mtit(sgtitleText,'xoff', 0, 'yoff', 0.2,'interpreter','none'); %% feel free to make this work with a cell, but suptitle is not a thing in matlab 2015
-    else
-        sgtitle(sgtitleText,'interpreter','none')
-    end
+    sgtitle(sgtitleText, 'Interpreter', 'none');
     
     export_fig(gcf,[basepath_to_save, filesep, filename], '-pdf','-transparent') % pdf by run
     close(gcf);

@@ -1,19 +1,37 @@
-function triggered_site_data = ecg_bna_compute_triggered_variables(site, site_triggers, cfg)
-%COMPUTE_TRIGGERED_VARIABLES  Onset logicals + time-outer loop on precomputed spectra.
+function triggered_site_data = ecg_bna_compute_triggered_variables(raw, site_triggers, fs, site, cfg)
+%COMPUTE_TRIGGERED_VARIABLES  Triggered averages from a concat LFP/MUA stream.
+%
+%   triggered_site_data = ecg_bna_compute_triggered_variables(raw, site_triggers, fs, site, cfg)
+%
+%   raw           - 1 x N concat stream (LFP or MUA)
+%   site_triggers - from ecg_bna_prepare_site_stream_triggers
+%   fs            - sampling rate of raw (Hz)
+%   site          - site_info row (IDs / target / hemisphere)
+%   cfg           - .to_trigger, .WINDOWS, .CONDITIONS, .lfp.*, .fldr.*
 
-datatype = lower(cfg.to_trigger);
 site_results_folder = cfg.fldr.([cfg.to_trigger '_sites']);
-stream = site.(datatype);
+
+% stream metadata previously built by prepare_site
+stream = struct();
+stream.raw = single(raw(:).');
+stream.native_sr = fs;
+stream.ts_native = 1 / fs;
+stream.bin_ts = max(1, round(cfg.lfp.timestep * fs));
+stream.freq = cfg.lfp.foi;
+stream.frequency_bands = cfg.lfp.frequency_bands;
+
 bin_ts = stream.bin_ts;
 native_sr = stream.native_sr;
 
 trig = struct();
 trig.condition = struct();
-trig.site_ID = site.site_ID;
-trig.session = site.session;
-trig.target = site.target;
+trig.site_ID = local_site_field(site, {'Site_ID', 'site_ID'}, ...
+    sprintf('%s_%d_ch%d', site.Monkey, site.Session, site.Channel));
+trig.session = local_site_field(site, {'session', 'Session'}, ...
+    sprintf('%s_%d', site.Monkey, site.Session));
+trig.target = local_site_field(site, {'target', 'Target', 'Site_ID'}, '');
 
-conditions_valid = true(size(cfg.condition));
+conditions_valid = true(size(cfg.CONDITIONS));
 
 n_stream = numel(stream.raw);
 ts_orig = stream.ts_native;
@@ -25,17 +43,17 @@ else
     z_band = [];
 end
 
-for e = 1:size(cfg.analyse_states, 1)
-    state = cfg.analyse_states(e, :);
-    event_name = state{1};
-    width_raw = [floor(state{4} * native_sr), ceil(state{5} * native_sr)];
+for e = 1:numel(cfg.WINDOWS)
+    W = cfg.WINDOWS(e);
+    event_name = W.name;
+    width_raw = [floor(W.t_start_s * native_sr), ceil(W.t_end_s * native_sr)];
     n_span = width_raw(2) - width_raw(1) + 1;
     n_use = n_span - mod(n_span, bin_ts);
     width_native = [width_raw(1), width_raw(1) + n_use - 1];
     n_time = n_use / bin_ts;
     time = (width_native(1):bin_ts:width_native(2)) / native_sr;
 
-    for cn = 1:length(cfg.condition)
+    for cn = 1:length(cfg.CONDITIONS)
         trig.condition(cn).label = site_triggers.condition(cn).label;
         if ~isfield(site_triggers.condition(cn), 'event') ...
                 || numel(site_triggers.condition(cn).event) < e ...
@@ -57,12 +75,25 @@ for e = 1:size(cfg.analyse_states, 1)
             continue;
         end
 
-        n_native = diff(width_native) + 1 - mod(diff(width_native) + 1, bin_ts);
-        w = width_native(1) + (0:n_native - 1);
+        % prefer width used at trim time when present
+        if isfield(ev_trig, 'width_native') && ~isempty(ev_trig.width_native)
+            width_use = ev_trig.width_native;
+            n_native = diff(width_use) + 1 - mod(diff(width_use) + 1, bin_ts);
+            w = width_use(1) + (0:n_native - 1);
+            n_time_use = n_native / bin_ts;
+            time_use = (width_use(1):bin_ts:width_use(1) + n_native - 1) / native_sr;
+        else
+            width_use = width_native;
+            n_native = diff(width_native) + 1 - mod(diff(width_native) + 1, bin_ts);
+            w = width_native(1) + (0:n_native - 1);
+            n_time_use = n_time;
+            time_use = time;
+        end
+
         epoch_idx = build_epoch_index(obs_trig, sur_trig);
 
         [observedD, surrogateD, sig, clz] = compute_event_native( ...
-            stream, epoch_idx, w, bin_ts, n_time, cfg, z_all, z_band);
+            stream, epoch_idx, w, bin_ts, n_time_use, cfg, z_all, z_band);
         normalized = normalize_triggered(observedD, surrogateD, cfg);
         [observedD, surrogateD, sig, normalized] = finalize_event_dims( ...
             observedD, surrogateD, sig, normalized);
@@ -70,8 +101,8 @@ for e = 1:size(cfg.analyse_states, 1)
         trig.condition(cn).event(e).trials = ev_trig.trials;
         trig.condition(cn).event(e).ntrials = ev_trig.ntrials;
         trig.condition(cn).event(e).event_name = event_name;
-        trig.condition(cn).event(e).time = time;
-        trig.condition(cn).event(e).tfr_time = time;
+        trig.condition(cn).event(e).time = time_use;
+        trig.condition(cn).event(e).tfr_time = time_use;
         trig.condition(cn).event(e).observed = observedD;
         trig.condition(cn).event(e).surrogate = surrogateD;
         trig.condition(cn).event(e).normalized = normalized;
@@ -107,6 +138,21 @@ triggered_site_data.conditions_valid = conditions_valid;
 save(fullfile(site_results_folder, [trig.site_ID '.mat']), 'triggered_site_data');
 
 end
+
+
+function val = local_site_field(site, names, default)
+val = default;
+for i = 1:numel(names)
+    if isfield(site, names{i}) && ~isempty(site.(names{i}))
+        val = site.(names{i});
+        if isnumeric(val)
+            val = num2str(val);
+        end
+        return
+    end
+end
+end
+
 
 
 function epoch_idx = build_epoch_index(obs_trig, sur_trig)

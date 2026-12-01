@@ -385,7 +385,7 @@ for tr = 1: length(targets)
             end
             
             results_file{cn} = fullfile([cfg.analyse_lfp_folder filesep, cfg.monkey,' - ',targets{tr},'-','IBIdifference_grand_avg_sites',withunits, '-',cond{cn},'-',cfg.lfp.IBIdiff_type]);
-            mtit([ cfg.monkey,'-',targets{tr},'-avg of ',num2str(IBIdiff(tr).nSites),' sites ' ,withunits, ' - ',cond{cn},'-',cfg.lfp.IBIdiff_type],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+            sgtitle([ cfg.monkey,'-',targets{tr},'-avg of ',num2str(IBIdiff(tr).nSites),' sites ' ,withunits, ' - ',cond{cn},'-',cfg.lfp.IBIdiff_type], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
             
         end
         

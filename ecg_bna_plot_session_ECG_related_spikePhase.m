@@ -36,12 +36,7 @@ for untNum = 1:length(fileList)
     end
     
     filename= ['Raster_PSTH_Rintervals_' data.unitId, '__' data.target];
-    if matlab_year < 2016
-        sgtitleText = [data.unit_ID '_' data.target,'SNR: ' num2str(data.quantSNR) '; Fano Factor: ' num2str(data.stability_rating) '; % of ISIs < 3 ms: '  num2str(100 * data.Single_rating) '%'];
-        mtit(sgtitleText,'xoff', 0, 'yoff', 0.2,'interpreter','none'); %% feel free to make this work with a cell, but suptitle is not a thing in matlab 2015
-    else
-        sgtitle(sgtitleText,'interpreter','none')
-    end
+    sgtitle(sgtitleText, 'Interpreter', 'none');
     
     export_fig(gcf,[dataFolder, filesep, filename], '-pdf','-transparent') % pdf by run
     close(gcf);
@@ -63,12 +58,7 @@ for untNum = 1:length(fileList)
     end
     
     filename= ['lowIBI_highIBI_Raster_PSTH_Rintervals_' data.unitId, '__' data.target];
-    if matlab_year < 2016
-        sgtitleText = [data.unit_ID '_' data.target,'SNR: ' num2str(data.quantSNR) '; Fano Factor: ' num2str(data.stability_rating) '; % of ISIs < 3 ms: '  num2str(100 * data.Single_rating) '%'];
-        mtit(sgtitleText,'xoff', 0, 'yoff', 0.2,'interpreter','none'); %% feel free to make this work with a cell, but suptitle is not a thing in matlab 2015
-    else
-        sgtitle(sgtitleText,'interpreter','none')
-    end
+    sgtitle(sgtitleText, 'Interpreter', 'none');
     
     export_fig(gcf,[dataFolder, filesep, filename], '-pdf','-transparent') % pdf by run
     close(gcf);

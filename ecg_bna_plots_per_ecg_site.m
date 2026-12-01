@@ -106,10 +106,10 @@ for cn= 1:numel(data.condition)
     
     results_file = fullfile(results_folder, [data.site_ID '_' data.condition(cn).label ' ' PlotMethod]);
     if strcmp(PlotMethod,'normalized')
-        mtit([plottitle ' ' PlotMethod ' (' cfg.lfp.normalization ')'],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
-        %mtit([plottitle ' ' PlotMethod ' (' cfg.ecg.normalization ')'],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([plottitle ' ' PlotMethod ' (' cfg.lfp.normalization ')'], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
+        %sgtitle([plottitle ' ' PlotMethod ' (' cfg.ecg.normalization ')'], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
     else
-        mtit([plottitle ' ' PlotMethod],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([plottitle ' ' PlotMethod], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
     end
     
     

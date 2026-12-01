@@ -328,7 +328,7 @@ for tr = 1: length(targets)
         end
         
         results_file{cn} = fullfile(cfg.grand_avg_fldr, [cfg.monkey,'-',targets{tr},' - ','avg of ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ',withunits, '- ',cond{cn}]);
-        mtit([ cfg.monkey,'-',targets{tr},'-avg of ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ' ,withunits, ' - ',cond{cn}],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle([ cfg.monkey,'-',targets{tr},'-avg of ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ' ,withunits, ' - ',cond{cn}], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
         
     end
     
@@ -390,9 +390,9 @@ clc
 %         legend('boxoff')
 %         
 %     end
-%     mtit(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')],'xoff', 0, 'yoff', 0.05, 'Color','red', 'fontsize', 12);
+%     sgtitle(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')], 'Color','red', 'FontSize', 12);
 %     results_file = fullfile(cfg.analyse_lfp_folder, [cfg.monkey,'-',targets{tr},' - ','Max_ITPCbp_POWbp_of ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ', withunits]);
-%     %     mtit([ ecg_bna_cfg.monkey,'-',targets{tr},'-avg of ',num2str(grand_avg(tr).nSites),' sites in all sessions - ',grand_avg(tr).avg.cond_name],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+%     %     sgtitle([ ecg_bna_cfg.monkey,'-',targets{tr},'-avg of ',num2str(grand_avg(tr).nSites),' sites in all sessions - ',grand_avg(tr).avg.cond_name], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
 %     export_fig(h,[results_file,'.pdf']);
 % %     saveas(h,[results_file]);
 % end
@@ -436,7 +436,7 @@ clc
 %         plot(sp1,[0,0],get(sp1,'ylim'),'k--')
 %         plot(sp2,[0,0],get(sp2,'ylim'),'k--')
 %     end
-%     mtit(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')],'xoff', 0, 'yoff', 0.05, 'Color','red', 'fontsize', 12);
+%     sgtitle(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')], 'Color','red', 'FontSize', 12);
 %     results_file = fullfile(cfg.analyse_lfp_folder, [cfg.monkey,'-',targets{tr},' - ','Time_of_Max_ITPCbp_POWbp_for ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ', withunits]);
 %     export_fig(h,[results_file,'.pdf']);
 % %     saveas(h,[results_file]);
@@ -497,7 +497,7 @@ clc
 %         plot(sp1,[0,0],get(sp1,'ylim'),'k--')
 %         plot(sp2,[0,0],get(sp2,'ylim'),'k--')
 %     end
-%     mtit(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')],'xoff', 0, 'yoff', 0.05, 'Color','red', 'fontsize', 12);
+%     sgtitle(['Target=',strrep(Task_Rest_raw_diff(tr).target,'_','-')], 'Color','red', 'FontSize', 12);
 %     results_file = fullfile(cfg.analyse_lfp_folder, [cfg.monkey,'-',targets{tr},' - ','Significant_bins_for ',num2str(Task_Rest_raw_diff(tr).nSites),' sites ', withunits]);
 %     export_fig(h,[results_file,'.pdf']);
 % %     saveas(h,[results_file]);

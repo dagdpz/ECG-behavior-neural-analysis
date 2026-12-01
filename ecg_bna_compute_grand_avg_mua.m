@@ -330,7 +330,7 @@ for t = 1: length(targets)
         add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)
         
         results_file{c} = fullfile(cfg.fldr.MUA_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ',withunits]);
-        mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+        sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
         
         export_fig(h(c,t),[results_file{c},'.pdf']);
     end
@@ -444,7 +444,7 @@ for e=1:size(cfg.analyse_states,1)
             
             
             results_file{c,t} = fullfile(cfg.fldr.MUA_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','avg of ',num2str(tar(t).nSites),' sites ',withunits]);
-            mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+            sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
             export_fig(h(c,t),[results_file{c,t},'.pdf']);
         end
         
@@ -562,7 +562,7 @@ for e=1:size(cfg.analyse_states,1)
             
             
             results_file{c,t} = fullfile(cfg.fldr.MUA_root, ['observed_' cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','avg of ',num2str(tar(t).nSites),' sites ',withunits]);
-            mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+            sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
             export_fig(h(c,t),[results_file{c,t},'.pdf']);
         end
         
@@ -706,7 +706,7 @@ clc
 %             
 %             
 %             results_file{c,t} = fullfile(cfg.analyse_evoked_folder, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','sig% of ',num2str(tar(t).nSites),' sites ',withunits]);
-%             mtit(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+%             sgtitle(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
 %             
 %         end
 %         
@@ -809,7 +809,7 @@ clc
 %             add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)
 %             
 %             results_file{c,t} = fullfile(cfg.analyse_evoked_folder, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','signed sig% of ',num2str(tar(t).nSites),' sites ',withunits]);
-%             mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'- (signed) sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none')
+%             sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'- (signed) sig% of ',num2str(tar(t).nSites),' sites ' ,withunits], 'Color', [0 0 0], 'FontSize', 12,'Interpreter', 'none')
 %             
 %         end
 %         
@@ -867,7 +867,7 @@ clc
 %             legend('boxoff')
 %             
 %         end
-%         mtit([strrep(tar(t).target,'_','-') '-' E],'xoff', 0, 'yoff', 0.05, 'fontsize', 12,'Interpreter', 'none');
+%         sgtitle([strrep(tar(t).target,'_','-') '-' E], 'FontSize', 12,'Interpreter', 'none');
 %         results_file = fullfile(cfg.analyse_evoked_folder, [cfg.monkey,'-',targets{t},'-',E,'-Max_ITPCbp_POWbp_of ',num2str(tar(t).nSites),' sites ', withunits]);
 %         export_fig(h,[results_file,'.pdf']);
 %     end
@@ -913,7 +913,7 @@ clc
 %         plot(sp1,[0,0],get(sp1,'ylim'),'k--')
 %         plot(sp2,[0,0],get(sp2,'ylim'),'k--')
 %     end
-%     mtit(['Target=',strrep(tar(t).target,'_','-')],'xoff', 0, 'yoff', 0.05, 'Color','red', 'fontsize', 12);
+%     sgtitle(['Target=',strrep(tar(t).target,'_','-')], 'Color','red', 'FontSize', 12);
 %     results_file = fullfile(cfg.analyse_evoked_folder, [cfg.monkey,'-',targets{t},'-','Time_of_Max_ITPCbp_POWbp_for ',num2str(tar(t).nSites),' sites ', withunits]);
 %     export_fig(h,[results_file,'.pdf']);
 % %     saveas(h,[results_file]);

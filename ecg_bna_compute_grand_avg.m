@@ -290,7 +290,7 @@ if plotit
     %% plotting the results:
     cond = {cfg.condition.name};
     plot_names={'POW','ITPC','Power_BP','ITPC_BP','LFP_Evoked'};
-    mtitsettings={'xoff', 0, 'yoff', 0.05, 'color', [0 0 0], 'fontsize', 12,'Interpreter', 'none'};
+    sgtitlesettings={'Color', [0 0 0], 'FontSize', 12, 'Interpreter', 'none'};
     
     % Smoothing Kernel here:
     win = 1:cfg.lfp.smoothWin; win=win-(numel(win)+1)/2;
@@ -402,7 +402,7 @@ if plotit
             end
             
             results_file{c} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-','avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ',withunits]);
-            mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits],mtitsettings{:})
+            sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-avg of ',num2str(tar(t).nSites),' of ',num2str(tar(t).nSitesLoaded),' sites ' ,withunits],sgtitlesettings{:})
             
         end
         
@@ -532,7 +532,7 @@ if plotit
                 %             end
                 
                 results_file{c,t} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','avg of ',num2str(tar(t).nSites),' sites ',withunits]);
-                mtit(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],mtitsettings{:})
+                sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-avg of ',num2str(tar(t).nSites),' sites ' ,withunits],sgtitlesettings{:})
                 
             end
             
@@ -676,7 +676,7 @@ if plotit
         end
         
         results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',E,'-power,' withunits]);
-        mtit(h(e),[ cfg.monkey,'-',E,'-power,' withunits],mtitsettings{:})
+        sgtitle(h(e),[ cfg.monkey,'-',E,'-power,' withunits],sgtitlesettings{:})
         export_fig(h(e),[results_file,'.pdf']);
     end
     
@@ -781,7 +781,7 @@ if plotit
         end
         
         results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',E,'-itpc,' withunits]);
-        mtit(h(e),[ cfg.monkey,'-',E,'-itpc,' withunits],mtitsettings{:})
+        sgtitle(h(e),[ cfg.monkey,'-',E,'-itpc,' withunits],sgtitlesettings{:})
         export_fig(h(e),[results_file,'.pdf']);
     end
     
@@ -887,7 +887,7 @@ if plotit
                 end
                 
                 results_file{c,t} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','sig% of ',num2str(tar(t).nSites),' sites ',withunits]);
-                mtit(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],mtitsettings{:})
+                sgtitle(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],sgtitlesettings{:})
             end
         end
         
@@ -936,7 +936,7 @@ if plotit
                 add_ticks_and_labels(ax,tfr_events,get(ax,'ylim'),8)
                 
             end
-        end       %mtit(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],mtitsettings{:})
+        end       %sgtitle(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],sgtitlesettings{:})
         
         results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',E,'-','sig% of evoked, ',withunits]);
         
@@ -1055,7 +1055,7 @@ if plotit
                 end
                 
                 results_file{c,t} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-','sig% of ',num2str(tar(t).nSites),' sites ',withunits]);
-                mtit(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],mtitsettings{:})
+                sgtitle(h(c,t),[cfg.monkey,'-',targets{t},'-',tar(t).con(c).cond_name,'-',E,'-sig% of ',num2str(tar(t).nSites),' sites ' ,withunits],sgtitlesettings{:})
             end
         end
         
@@ -1173,7 +1173,7 @@ if plotit
                 end
                 
                 results_file{c,t} = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},ncond,E,'-','signed sig%',nsites,withunits]);
-                mtit(h(c,t),[ cfg.monkey,'-',targets{t},ncond,E,'- (signed) sig%',nsites,withunits],mtitsettings{:})
+                sgtitle(h(c,t),[ cfg.monkey,'-',targets{t},ncond,E,'- (signed) sig%',nsites,withunits],sgtitlesettings{:})
             end
         end
         
@@ -1251,7 +1251,7 @@ if plotit
                 end
                 
             end
-            mtit([strrep(tar(t).target,'_','-') '-' E],mtitsettings{:});
+            sgtitle([strrep(tar(t).target,'_','-') '-' E],sgtitlesettings{:});
             results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',E,'-Max_ITPCbp_POWbp_of ',num2str(tar(t).nSites),' sites ', withunits]);
             export_fig(h,[results_file,'.pdf']);
         end
@@ -1311,7 +1311,7 @@ if plotit
                 plot(sp2(c),[0,0],get(sp2(c),'ylim'),'k--')
             end
             
-            mtit([strrep(tar(t).target,'_','-') '-' E],mtitsettings{:});
+            sgtitle([strrep(tar(t).target,'_','-') '-' E],sgtitlesettings{:});
             results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-',E,'-Time_of_Max_ITPCbp_POWbp ',num2str(tar(t).nSites),' sites ', withunits]);
             export_fig(h,[results_file,'.pdf']);
         end
@@ -1357,7 +1357,7 @@ if plotit
     %         plot(sp1,[0,0],get(sp1,'ylim'),'k--')
     %         plot(sp2,[0,0],get(sp2,'ylim'),'k--')
     %     end
-    %     mtit(['Target=',strrep(tar(t).target,'_','-')],mtitsettings{:});
+    %     sgtitle(['Target=',strrep(tar(t).target,'_','-')],sgtitlesettings{:});
     %     results_file = fullfile(cfg.fldr.LFP_root, [cfg.monkey,'-',targets{t},'-','Time_of_Max_ITPCbp_POWbp',nsites,withunits]);
     %     export_fig(h,[results_file,'.pdf']);
     % end
