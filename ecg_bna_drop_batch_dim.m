@@ -1,5 +1,5 @@
 function x = ecg_bna_drop_batch_dim(x)
-%DROP_BATCH_DIM  Remove leading singleton batch dim [1 x F x T] -> [F x T].
+%ECG_BNA_DROP_BATCH_DIM  Remove leading singleton batch dim [1 x F x T] -> [F x T].
 %
 % Leaves [1 x T] evoked traces and [2 x F x T] conf95 unchanged.
 

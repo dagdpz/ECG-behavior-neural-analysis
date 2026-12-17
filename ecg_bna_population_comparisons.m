@@ -5,28 +5,25 @@ function ecg_bna_population_comparisons(cfg)
 % "grand_average_wo combine_hemispheres_LFP real_New GrandAvg version "
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-
 %%
-reprocess=0;
-reprocess2=0;
-normversion = 'normalized'; %'real', 'subtraction'
+reprocess = cfg.population.reprocess_dat;
+reprocess2 = cfg.population.reprocess_comparisons;
+startfreq = cfg.population.start_freq_hz;
+map_field = ecg_bna_population_map_field(cfg);
 
-
-target_comparisons=cfg.lfp.compare_targets;
-condition_comparisons=cfg.lfp.compare_conditions;
-
-
-targets=lower(cfg.targets);
-target_combined=targets;
-if cfg.combine_hemispheres
-    for t=1:numel(targets)
-        xx=strfind(targets{t},'_');
-        if any(xx)
-            target_combined{t}=targets{t}(1:xx-1);
-        end
-    end
+% compare_targets: Nx2 cell; compare_conditions: {{groupA, groupB}, ...} (indices into CONDITIONS)
+target_comparisons = cfg.lfp.compare_targets;
+condition_comparisons = cfg.lfp.compare_conditions;
+if ~isfield(cfg.lfp, 'compare_targets') || isempty(cfg.lfp.compare_targets)
+    target_comparisons = {};
 end
-target_combined=unique(target_combined);
+if isempty(condition_comparisons)
+    condition_comparisons = {};
+end
+
+
+targets = lower(cfg.targets);
+target_combined = unique(targets);
 
 monkeys=cfg.monkeys; %{'Bacchus','Magnus'};
 combine_monkeys=cfg.combine_monkeys;
@@ -40,13 +37,12 @@ switch combine_monkeys
 end
 
 
-conditions={cfg.condition.name};
+conditions={cfg.CONDITIONS.name};
 
 
 
 %% frequencies !
-startfreq=3.5;
-colsbp=cool(length(cfg.lfp.frequency_bands));
+colsbp = cool(length(cfg.lfp.frequency_bands));
 fbx=find(cfg.lfp.frequency_bands(:,1)>=startfreq,1,'first');
 frequency_bands=cfg.lfp.frequency_bands(fbx:end,:);
 %freqName = cfg.lfp.freqName(fbx:end);
@@ -56,133 +52,110 @@ fx=find(cfg.lfp.foi>=startfreq,1,'first');
 freq = cfg.lfp.foi(fx:end);
 
 if reprocess
-    for m=1:numel(monkeys)
-        monkey=monkeys{m};
-        
-        %data_path_LFP = ['Y:\Projects\Pulv_bodysignal\LFP\ECG_' monkey '_complete\Per_Site\'];
-        data_path_LFP = cfg.fldr.LFP_sites;
-        
-        switch combine_monkeys
-            case 0
-                all_lfp_data = dir([data_path_LFP filesep '*' monkey(1:3) '*.mat']);
-            case 1
-                all_lfp_data = dir([data_path_LFP filesep '*.mat']);
-        end
-        
-        % storing all the Triggered parameters of the sites in the results folder:
-        s=0;
-        clear sites
-        for f = 1:length(all_lfp_data)
-            load([data_path_LFP filesep all_lfp_data(f).name])
-            site_LFP=triggered_site_data;
-            
-            site_LFP.all_conditions_present = 1;
-            
-            for c= 1:numel(site_LFP.condition)
-                con=site_LFP.condition(c);
-                
-                ntrigs=vertcat(con.event);
-                ntrigs=vertcat(ntrigs.observed);
-                ntrigs=vertcat(ntrigs.ntriggers);
-                
-                if isempty(con.event) || any(ntrigs<cfg.lfp.min_triggers_per_condition)
-                    site_LFP.all_conditions_present = 0;
-                    continue;
-                end
-            end
-            
-            if site_LFP.all_conditions_present && ismember(lower(site_LFP.target),targets)
-                s=s+1;
-                D.(monkey).sites(s)=site_LFP;
-            end
-        end
+    DAT = struct();
+    D = struct();
+    for m = 1:numel(monkeys)
+        monkey = monkeys{m};
+        D.(monkey).sites = ecg_bna_population_load_site_mats(cfg, monkey, targets);
     end
-    
-    for t=1:numel(target_combined)
-        target=target_combined{t};
-        for m=1:numel(monkeys)
-            monkey=monkeys{m};
-            sites=D.(monkey).sites;
-            tars=lower({sites.target});
-            tar=~cellfun(@isempty,(strfind(tars,target)));
-            sites=sites(tar);
-            cons=vertcat(sites.condition);
-            for c=1:numel(conditions)
-                condition=conditions{c};
-                ev=vertcat(cons(:,c).event);
-                for e=1:size(ev,2)
-                    norm=vertcat(ev(:,e).(normversion));
-                    itpc=vertcat(norm.itpc);
-                    pow=vertcat(norm.pow);
-                    DAT.(monkey).(target).(condition).event(e).itpc=stack_site_maps(itpc);
-                    DAT.(monkey).(target).(condition).event(e).pow=stack_site_maps(pow);
+
+    for t = 1:numel(target_combined)
+        target = target_combined{t};
+        for m = 1:numel(monkeys)
+            monkey = monkeys{m};
+            if ~isfield(D, monkey) || isempty(D.(monkey).sites)
+                continue;
+            end
+            sites_all = D.(monkey).sites;
+            tars = lower({sites_all.target});
+            tar = ~cellfun(@isempty, strfind(tars, target));
+            sites = sites_all(tar);
+            if isempty(sites)
+                continue;
+            end
+            for c = 1:numel(conditions)
+                condition = conditions{c};
+                for e = 1:numel(cfg.WINDOWS)
+                    [pow_stack, itpc_stack, ~] = ecg_bna_population_stack_condition_event( ...
+                        sites, c, e, map_field);
+                    DAT.(monkey).(target).(condition).event(e).itpc = itpc_stack;
+                    DAT.(monkey).(target).(condition).event(e).pow = pow_stack;
                 end
             end
         end
     end
-    
-    save([cfg.fldr.LFP_root filesep 'Population_for_comparisons_' monkey_label],'DAT');
+
+    save(fullfile(cfg.fldr.LFP_root, ['Population_for_comparisons_' monkey_label]), 'DAT', 'map_field');
 else
-    
-    load([cfg.fldr.LFP_root filesep 'Population_for_comparisons_' monkey_label],'DAT');
+    load(fullfile(cfg.fldr.LFP_root, ['Population_for_comparisons_' monkey_label]), 'DAT');
+    if ~exist('map_field', 'var')
+        map_field = ecg_bna_population_map_field(cfg);
+    end
 end
 
 if reprocess2
-    params={'pow','itpc'};
-    clear comps
-    for m=1:numel(monkeys)
-        monkey=monkeys{m};
-        for p=1:numel(params)
-            par=params{p};
-            %% condition_comparisons
-            for t=1:numel(target_combined)
-                target=target_combined{t};
-                for e=1:size(cfg.analyse_states,1)
-                    for c = 1:numel(condition_comparisons)
-                        
-                        COMP=condition_comparisons{c};
-                        comps1=COMP{1};
-                        comps2=COMP{2};
-                        
-                        
-                        c1=zeros(0,0,0,0);
-                        n1='';
-                        for cc=1:numel(comps1)
-                            nc=conditions{comps1(cc)};
-                            M=DAT.(monkey).(target).(nc).event(e).(par); % [nSites x F x T]
-                            c1(cc,:,:,:)=reshape(M,[1,size(M)]);
-                            n1=[n1 '+' nc];
+    if ~exist('D', 'var') || isempty(fieldnames(D))
+        D = struct();
+        for m = 1:numel(monkeys)
+            D.(monkeys{m}).sites = ecg_bna_population_load_site_mats(cfg, monkeys{m}, targets);
+        end
+    end
+    params = {'pow', 'itpc'};
+    comps = struct();
+    for m = 1:numel(monkeys)
+        monkey = monkeys{m};
+        if ~isfield(D, monkey) || isempty(D.(monkey).sites)
+            continue;
+        end
+        for p = 1:numel(params)
+            par = params{p};
+            %% condition_comparisons (paired sites: same electrodes in both conds)
+            if ~isempty(condition_comparisons)
+                for t = 1:numel(target_combined)
+                    target = target_combined{t};
+                    sites_all = D.(monkey).sites;
+                    tars = lower({sites_all.target});
+                    tar = ~cellfun(@isempty, strfind(tars, target));
+                    sites = sites_all(tar);
+                    for e = 1:numel(cfg.WINDOWS)
+                        for c = 1:numel(condition_comparisons)
+                            pair = condition_comparisons{c};
+                            idxA = pair{1}(:).';
+                            idxB = pair{2}(:).';
+                            [p1, p2, i1, i2, n_pair] = ecg_bna_population_stack_paired_conditions( ...
+                                sites, idxA, idxB, e, map_field);
+                            if isempty(p1)
+                                continue;
+                            end
+                            switch par
+                                case 'pow'
+                                    stack_a = p1;
+                                    stack_b = p2;
+                                case 'itpc'
+                                    stack_a = i1;
+                                    stack_b = i2;
+                            end
+                            nA = strjoin({cfg.CONDITIONS(idxA).name}, '+');
+                            nB = strjoin({cfg.CONDITIONS(idxB).name}, '+');
+                            compname = [target '_' nA '-' nB];
+                            [mean_diff, sig, t_map] = ecg_bna_cluster_test_two_sample( ...
+                                stack_a, stack_b, 'paired', cfg);
+                            comps.(monkey).(par).conditions(c).(target).event(e).mean_diff = mean_diff;
+                            comps.(monkey).(par).conditions(c).(target).event(e).sig = sig;
+                            comps.(monkey).(par).conditions(c).(target).event(e).t_map = t_map;
+                            comps.(monkey).(par).conditions(c).(target).event(e).name = compname;
+                            comps.(monkey).(par).conditions(c).(target).event(e).nsites = num2str(n_pair);
                         end
-                        c1=squeeze(mean(c1,1));
-                        n1=n1(2:end);
-                        
-                        n2='';
-                        c2=zeros(0,0,0,0);
-                        for cc=1:numel(comps2)
-                            nc=conditions{comps2(cc)};
-                            M=DAT.(monkey).(target).(conditions{comps2(cc)}).event(e).(par); % [nSites x F x T]
-                            c2(cc,:,:,:)=reshape(M,[1,size(M)]);
-                            n2=[n2 '+' nc];
-                        end
-                        c2=squeeze(mean(c2,1));
-                        n2=n2(2:end);
-                        
-                        compname=[target '_' n1 '-' n2];
-                        
-                        [mean_diff,sig,t_map]=cluster_test(c1,c2,'paired');
-                        
-                        comps.(monkey).(par).conditions(c).(target).event(e).mean_diff=mean_diff;
-                        comps.(monkey).(par).conditions(c).(target).event(e).sig=sig;
-                        comps.(monkey).(par).conditions(c).(target).event(e).t_map=t_map;
-                        comps.(monkey).(par).conditions(c).(target).event(e).name=compname;
-                        comps.(monkey).(par).conditions(c).(target).event(e).nsites=num2str(size(c1,1));
                     end
                 end
             end
-            
+
             %% target_comparisons
-            count=0;
-            for t=1:size(target_comparisons,1)
+            count = 0;
+            if isempty(target_comparisons)
+                continue;
+            end
+            for t = 1:size(target_comparisons, 1)
                 tar1=target_comparisons{t,1};
                 tar2=target_comparisons{t,2};
                 
@@ -190,11 +163,18 @@ if reprocess2
                     count=count+1;
                     condition=conditions{c};
                     
-                    for e=1:size(cfg.analyse_states,1)
-                        
-                        c1=DAT.(monkey).(tar1).(condition).event(e).(par);
-                        c2=DAT.(monkey).(tar2).(condition).event(e).(par);
-                        [mean_diff,sig,t_map]=cluster_test(c1,c2,'unpaired');
+                    for e = 1:numel(cfg.WINDOWS)
+                        if ~isfield(DAT, monkey) || ~isfield(DAT.(monkey), tar1) ...
+                                || ~isfield(DAT.(monkey), tar2) ...
+                                || ~isfield(DAT.(monkey).(tar1), condition)
+                            continue;
+                        end
+                        c1 = DAT.(monkey).(tar1).(condition).event(e).(par);
+                        c2 = DAT.(monkey).(tar2).(condition).event(e).(par);
+                        if isempty(c1) || isempty(c2)
+                            continue;
+                        end
+                        [mean_diff, sig, t_map] = ecg_bna_cluster_test_two_sample(c1, c2, 'unpaired', cfg);
                         
                         compname=[tar1 '-' tar2];
                         
@@ -210,22 +190,47 @@ if reprocess2
         end
     end
     
-    save([cfg.fldr.LFP_root filesep 'Comparisons_' monkey_label],'comps');
+    save(fullfile(cfg.fldr.LFP_root, ['Comparisons_' monkey_label]), 'comps');
 else
-    load([cfg.fldr.LFP_root filesep 'Comparisons_' monkey_label],'comps');
+    load(fullfile(cfg.fldr.LFP_root, ['Comparisons_' monkey_label]), 'comps');
+    if ~exist('D', 'var')
+        D = struct();
+        for m = 1:numel(monkeys)
+            monkey = monkeys{m};
+            D.(monkey).sites = ecg_bna_population_load_site_mats(cfg, monkey, targets);
+        end
+    end
 end
 
 
 
-%% append events for concatenated plotting (all analyse_states on one subplot)
+%% append events for concatenated plotting (all WINDOWS on one subplot)
 % Per-event windows are concatenated with NaN gaps; t=0 is marked per segment
 % (same convention as ecg_bna_plots_per_site.m).
 
-%% plot
-comparisons={'nuclei','conditions'};
-params={'pow','itpc'};
+%% plot (only when comparisons were configured and comps exist)
+if isempty(condition_comparisons) && isempty(target_comparisons)
+    fprintf(['ecg_bna_population_comparisons: skip plots — ' ...
+        'cfg.lfp.compare_conditions and compare_targets are empty.\n']);
+    return;
+end
+if ~exist('D', 'var') || isempty(fieldnames(D))
+    D = struct();
+    for m = 1:numel(monkeys)
+        D.(monkeys{m}).sites = ecg_bna_population_load_site_mats(cfg, monkeys{m}, targets);
+    end
+end
 
-for p=1:numel(params);
+if ~exist('comps', 'var') || isempty(fieldnames(comps))
+    warning('ecg_bna_population_comparisons:NoComps', ...
+        'No comparison results in comps (check site mats, DAT, and compare_* settings).');
+    return;
+end
+
+comparisons = {'nuclei', 'conditions'};
+params = {'pow', 'itpc'};
+
+for p = 1:numel(params)
     par=params{p};
     for c=1:numel(comparisons)
         comp=comparisons{c};
@@ -234,11 +239,12 @@ for p=1:numel(params);
         clear sph cb
         h = figure('units','normalized','position',[0 0 1 1]);
         
-        for m=1:numel(monkeys)
-            monkey=monkeys{m};
-            M=monkey(1);
-            if ~ismember(comp,fieldnames(comps.(monkey).(par)))
-                comp_valid=0;
+        for m = 1:numel(monkeys)
+            monkey = monkeys{m};
+            M = monkey(1);
+            if ~isfield(comps, monkey) || ~isfield(comps.(monkey), par) ...
+                    || ~isfield(comps.(monkey).(par), comp)
+                comp_valid = 0;
                 continue;
             end
             
@@ -255,12 +261,13 @@ for p=1:numel(params);
                 
                 for t=1:numel(second_levels)
                     DMT=DMC.(second_levels{t});
-                    [mean_diff_cat, sig_cat, tfr_events] = concat_comparison_events(DMT.event, cfg);
+                    [mean_diff_cat, sig_cat, tfr_events] = concat_comparison_events( ...
+                        DMT.event, cfg, D.(monkey).sites);
                     DME = DMT.event(1);
                     
                     switch comp
                         case 'nuclei'
-                            nc=numel(cfg.condition);
+                            nc=numel(cfg.CONDITIONS);
                             nr=numel(monkeys)*numel(target_comparisons);
                             spi=(m-1)*numel(DM)+(t-1)*numel(DM)*numel(monkeys)+d;
                         case 'conditions'
@@ -293,8 +300,8 @@ for p=1:numel(params);
                     axis square
                     hold on
                     
-                    image(toplot,'CDataMapping','scaled');
-                    set(gca,'YDir','normal');
+                    ecg_bna_plot_tfr_image_with_gaps(ax, toplot);
+                    set(ax,'YDir','normal');
                     significance = double(sigplot);
                     ecg_bna_draw_outlines(significance==1,'r')
                     ecg_bna_draw_outlines(significance==-1,'b')
@@ -304,7 +311,8 @@ for p=1:numel(params);
                     fbandstart_idx = zeros(size(fbandstart));
                     for f = fbandstart
                         f_idx = find(abs(freq - f) == min(abs(freq - f)), 1, 'first');
-                        line([tfr_events.startsamples' tfr_events.endsamples']-1/2, [f_idx f_idx], 'color', 'k', 'linestyle', '--');
+                        line([tfr_events.startsamples' tfr_events.endsamples']-1/2, [f_idx f_idx], ...
+                            'color', 'k', 'linestyle', '--', 'HandleVisibility', 'off');
                         fbandstart_idx(fbandstart == f) = f_idx;
                     end
                     
@@ -340,79 +348,60 @@ for p=1:numel(params);
                     continue
                 end
                 subplot(ax);
-                cm=customcolormap_preset('red-yellow-blue',256);
-                colormap(ax,cm);
-                cb = colorbar;
+                clim = [-c_lim, c_lim];
+                cb = ecg_bna_apply_tfr_colormap(ax, par, clim, ...
+                    'Style', 'summary', ...
+                    'Colorbar', true, ...
+                    'ColorbarTitle', ['n. ' par], ...
+                    'ColorbarOffset', [0.05, 0, 0, 0]);
                 [cb_ticks, cb_labels] = comparison_log_colorbar_ticks(c_lim);
-                set(cb,'position',get(cb,'position')+[0.05 0 0 0]);
-                set(get(cb,'title'),'string', ['n. ' par], 'fontsize',8);
-                set(ax,'clim',[-c_lim c_lim]);
                 cb.Ticks = cb_ticks;
                 cb.TickLabels = cb_labels;
             end
         end
         
-        event_suffix = strjoin(cfg.analyse_states(:,1)', '_');
-        results_file=[cfg.fldr.LFP_population filesep monkey_label '_' par '_' comp '_' event_suffix];
+        event_suffix = strjoin({cfg.WINDOWS.name}', '_');
+        results_file=fullfile(cfg.fldr.LFP_population, ...
+            [monkey_label '_' par '_' comp '_' event_suffix]);
         wanted_size=[50 30];
         set(h, 'Paperunits','centimeters','PaperSize', wanted_size,'PaperPositionMode', 'manual','PaperPosition', [0 0 wanted_size]);
-        export_fig(h, results_file, '-pdf');
+        exportgraphics(h, [results_file '.pdf'], 'ContentType', 'vector');
         close(h);
     end
 end
 
 end
 
-function [mean_diff, significance, tfr_events] = concat_comparison_events(events, cfg)
+function [mean_diff, significance, tfr_events] = concat_comparison_events(events, cfg, sites)
 % Concatenate per-event comparison maps with NaN gaps (per-site convention).
+% sites — triggered_site_data list; tfr_time for window e from any site (same SR).
 NaNseparator = round(100/25);
-sr = 1017.2526041;
-sl = 1/sr*10;
-tick_step = 0.2; % x-axis tick spacing (s), as in pre-concat population plots
 
 mean_diff = [];
 significance = [];
-tfr_time = [];
-ticksamples_tfr = [];
-ticksamples_grid = [];
-ticks_grid = [];
+con_data = struct('tfr_time', {}, 'event_name', {});
 
 for e = 1:numel(events)
     md = squeeze(events(e).mean_diff);
     sg = squeeze(events(e).sig);
 
-    t_before = cfg.analyse_states{e,4};
-    t_after = cfg.analyse_states{e,5};
-    bins_before = floor(t_before/sl);
-    bins_after = ceil(t_after/sl);
-    tfr_time_e = (sl*bins_before):sl:(sl*bins_after);
-
-    segment_offset = numel(tfr_time);
-    ticklabelsx = round((t_before:tick_step:t_after) * 10) / 10;
-    tlstepsize = numel(tfr_time_e) / (tfr_time_e(end) - tfr_time_e(1));
-    for tl = 1:numel(ticklabelsx)
-        tt = ticklabelsx(tl);
-        local_x = tt * tlstepsize - tfr_time_e(1) * tlstepsize;
-        ticksamples_grid(end+1) = segment_offset + local_x; %#ok<AGROW>
-        ticks_grid(end+1) = tt; %#ok<AGROW>
+    tfr_time_e = ecg_bna_population_any_tfr_time(sites, e);
+    if size(md, 2) ~= numel(tfr_time_e)
+        error('ecg_bna_population_comparisons:TimeSizeMismatch', ...
+            'event(%d) mean_diff width (%d) ~= numel(tfr_time) (%d).', ...
+            e, size(md, 2), numel(tfr_time_e));
     end
 
-    onset_s = find(tfr_time_e <= 0, 1, 'last');
-    start_s = 1;
-    finish_s = numel(tfr_time_e);
-    ticksamples_tfr = [ticksamples_tfr, segment_offset + [start_s, onset_s, finish_s]];
+    con_data(e).tfr_time = tfr_time_e;
+    if isfield(cfg, 'WINDOWS') && numel(cfg.WINDOWS) >= e
+        con_data(e).event_name = cfg.WINDOWS(e).name;
+    end
 
-    mean_diff = cat(2, mean_diff, md, nan(size(md,1), NaNseparator));
-    significance = cat(2, significance, sg, nan(size(sg,1), NaNseparator));
-    tfr_time = [tfr_time, tfr_time_e, nan(1, NaNseparator)];
+    mean_diff = cat(2, mean_diff, md, nan(size(md, 1), NaNseparator));
+    significance = cat(2, significance, sg, nan(size(sg, 1), NaNseparator));
 end
 
-tfr_events.onset = find(tfr_time == 0);
-tfr_events.name = cfg.analyse_states(:,1)';
-tfr_events.startsamples = ticksamples_tfr(1:3:end);
-tfr_events.endsamples = ticksamples_tfr(3:3:end);
-tfr_events.ticksamples = ticksamples_grid;
-tfr_events.ticks = ticks_grid;
+tfr_events = ecg_bna_build_plot_time_events(cfg, con_data, NaNseparator);
 end
 
 function add_comparison_ticks_and_labels(events, ylm, stp)
@@ -421,126 +410,16 @@ event_onsets = events.onset;
 event_names = events.name;
 
 for so = event_onsets
-    line([so so], ylm, 'color', 'k');
+    line([so so], ylm, 'color', 'k', 'HandleVisibility', 'off');
     event_name = event_names{event_onsets == so};
     event_name = strrep(event_name, '_', ' ');
-    text(so+1, ylm(1)+stp, event_name, 'fontsize', 8, 'fontweight', 'bold');
+    xl = xlim;
+    text(so + 0.02 * diff(xl), ylm(1) + stp, event_name, 'fontsize', 8, 'fontweight', 'bold');
 end
 
 set(gca, 'xtick', events.ticksamples);
-set(gca, 'xticklabel', events.ticks, 'fontsize', 6);
-end
-
-function [mean_diff,significance,t_map]=cluster_test(c1,c2,pairedorunpaired)
-
-
-numPermutation = 1000;
-pthreshold = 0.05;
-clusterthreshold = 0.05;
-
-n1=size(c1,1);
-n2=size(c2,1);
-
-switch pairedorunpaired
-    case 'paired'
-        c_all=c1-c2;
-    case 'unpaired'
-        c_all=[c1;c2];
-end
-
-T_pos=zeros(1,numPermutation);
-T_neg=zeros(1,numPermutation);
-
-for s = 1:numPermutation % loop through shuffles
-    switch pairedorunpaired
-        case 'paired'
-            inverseindexes = repmat((randi(2,1,size(c_all,1))-1.5)'*2,[1,size(c_all,2),size(c_all,3)]);
-            realRtmp=c_all.*inverseindexes;
-            [~,P]=ttest(realRtmp);
-            mean_diff = mean(realRtmp, 1);
-            stderr_diff = std(c_all, 0, 1) / sqrt(size(c_all,1));
-            
-        case 'unpaired'
-            N_total=size(c_all,1);
-            [~,six]=sort(randn(1,N_total));
-            ix1=six(1:n1);
-            ix2=six(n1+1:end);
-            [~,P]=ttest2(c_all(ix1,:,:),c_all(ix2,:,:));
-            mean_diff = mean(c_all(ix1,:,:), 1) - mean(c_all(ix2,:,:), 1);
-            stderr_diff = sqrt(var(c_all(ix1,:,:),0,1)/n1 + var(c_all(ix2,:,:),0,1)/n2);
-    end
-    
-    
-    
-    P= squeeze(P);
-    
-    t_map = squeeze(mean_diff ./ (stderr_diff + eps));
-    
-    pos_thresh = (P < pthreshold) & t_map>0 ;
-    neg_thresh = (P < pthreshold) & t_map<0 ;
-    
-    % Find clusters using connected components
-    pos_clusters = bwconncomp(pos_thresh); % i would prefer 4 here
-    neg_clusters = bwconncomp(neg_thresh); % i would prefer 4 here
-    
-    % max sum of the tmap
-    sumTpos = cellfun(@(x) sum(t_map(x)),pos_clusters.PixelIdxList);
-    sumTneg = cellfun(@(x) sum(t_map(x)),neg_clusters.PixelIdxList);
-    T_pos(s) = max([sumTpos 0]);
-    T_neg(s) = min([sumTneg 0]);
-end
-
-
-%% now find significant clusters in the real data
-
-
-switch pairedorunpaired
-    case 'paired'
-        [~,P]=ttest(c_all);
-        mean_diff=mean(c1-c2,1);
-        stderr_diff = std(c1-c2, 0, 1) / sqrt(size(c1,1));
-        
-    case 'unpaired'
-        [~,P]=ttest2(c1,c2);
-        mean_diff=mean(c1,1)-mean(c2,1);
-        stderr_diff = sqrt(var(c1,0,1)/n1 + var(c2,0,1)/n2);
-end
-
-P= squeeze(P);
-t_map = squeeze(mean_diff ./ (stderr_diff + eps));
-
-pos_thresh = (P < pthreshold) & t_map>0 ;
-neg_thresh = (P < pthreshold) & t_map<0 ;
-
-
-% Find clusters using connected components
-pos_clusters = bwconncomp(pos_thresh); % i would prefer 4 here
-neg_clusters = bwconncomp(neg_thresh); % i would prefer 4 here
-
-% max sum of the tmap
-sumTpos = cellfun(@(x) sum(t_map(x)),pos_clusters.PixelIdxList);
-sumTneg = cellfun(@(x) sum(t_map(x)),neg_clusters.PixelIdxList);
-
-
-% Compute p-values using vectorized operations
-% For positive clusters
-p_values_pos = zeros(1, numel(sumTpos));
-for i = 1:numel(sumTpos)
-    p_values_pos(i) = mean(T_pos >= sumTpos(i));
-end
-% For negative clusters
-p_values_neg = zeros(1, numel(sumTneg));
-for i = 1:numel(sumTneg)
-    p_values_neg(i) = mean(T_neg <= sumTneg(i));
-end
-
-sigpixpos=vertcat(pos_clusters.PixelIdxList{p_values_pos<clusterthreshold});
-sigpixneg=vertcat(neg_clusters.PixelIdxList{p_values_neg<clusterthreshold});
-
-significance=zeros(size(t_map));
-significance(sigpixpos)=1;
-significance(sigpixneg)=-1;
-
+tick_labels = arrayfun(@(x) sprintf('%g', x), events.ticks, 'UniformOutput', false);
+set(gca, 'xticklabel', tick_labels, 'fontsize', 6);
 end
 
 function y = comparison_log_plot_scale(x)

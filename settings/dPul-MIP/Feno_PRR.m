@@ -3,7 +3,7 @@ cfg.root = 'Y:';%'/home/shamim/fileserver';
 
 % initialize configuration structure
 cfg.epp_version='Feno_PRR'; %% this is for loading tuning table (?)
-cfg.process_per_session=1;
+cfg.process_per_session=0;
 cfg.process_population=1;
 cfg.process_LFP=1;
 cfg.process_ECG=0;
@@ -100,9 +100,10 @@ cfg.lfp.smoothWin       = 5;
 
 cfg.lfp.Reref           = 0;
 cfg.lfp.runICA          = 0;
-cfg.lfp.compare_conditions  = {[2 1]}; % task-rest
+cfg.lfp.compare_conditions  = {{[2], [1]}}; % IHCS_control vs IHIS_control
 %cfg.lfp.compare_conditions  = {}; % no comparisons
-cfg.lfp.compare_targets={'dPul','VPL';'MD','VPL';'MD','dPul'};
+% Nx2 pairs of combined-hemisphere target names. Empty = skip.
+cfg.lfp.compare_targets = {};
 cfg.lfp.removeComplete  = 1;
 
 % method to be used for surrogate normalization

@@ -146,7 +146,7 @@ cfg.lfp.smoothWin       = 5;
 
 cfg.lfp.Reref           = 0;
 cfg.lfp.runICA          = 0;
-cfg.lfp.compare_conditions  = {[2 1]}; % task-rest
+cfg.lfp.compare_conditions  = {{[2], [1]}}; % task-rest
 %cfg.lfp.compare_conditions  = {}; % no comparisons
 cfg.lfp.compare_targets={'dPul','VPL';'MD','VPL';'MD','dPul'};
 cfg.lfp.removeComplete  = 1;

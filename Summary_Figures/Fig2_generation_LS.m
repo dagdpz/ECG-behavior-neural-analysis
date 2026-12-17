@@ -20,7 +20,7 @@ cfg.results_folder = [driver_path,filesep,'Projects',filesep,cfg.project];
 ecg_bna_location     =which('ecg_bna_define_folders');
 github_folder        =ecg_bna_location(1:strfind(ecg_bna_location,['ECG-behavior-neural-analysis' filesep 'ecg_bna_define_folders'])-1);
 cfg.version = version;
-run([github_folder filesep 'Settings' filesep cfg.project filesep 'ECG_bna' filesep cfg.version '.m']);
+cfg = ecg_bna_run_settings(cfg, [github_folder filesep 'Settings' filesep cfg.project filesep 'ECG_bna' filesep cfg.version '.m']);
 cfg = ecg_bna_define_folders(cfg);
 %
 % filteredornot={'unfiltered','filtered'};

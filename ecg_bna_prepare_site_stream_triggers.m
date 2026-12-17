@@ -19,7 +19,7 @@ function S = ecg_bna_prepare_site_stream_triggers(Triggers, behavior, site, samp
 blocks = site.Blocks(:)';
 n = samples_per_block(blocks);
 off = zeros(1, max(blocks));
-off(blocks) = [0, cumsum(n(1:end-1))];
+off(blocks) = cumsum([1, n(1:end-1)]);
 n_stream = sum(n);
 bin_ts = max(1, round(cfg.lfp.timestep * fs));
 
@@ -27,15 +27,15 @@ bin_ts = max(1, round(cfg.lfp.timestep * fs));
 ibeh=ismember([behavior.block],blocks);
 n_trials_per_block=arrayfun(@(x) numel(x.trial),behavior(ibeh));
 tr_block=arrayfun(@(x,y) repmat(x.block,1,y),behavior(ibeh),n_trials_per_block,'UniformOutput',false);
-tr_block=num2cell([tr_block{:}]);
+tr_block=[tr_block{:}];
 tr=vertcat(behavior(ibeh).trial);
-[tr.block]=tr_block{:};
-tr_pert=num2cell(site.Perturbation([tr.block]));
+[~,idxp]=ismember(tr_block, blocks); 
+tr_pert=num2cell(site.Perturbation(idxp));
 [tr.perturbation]=tr_pert{:};
 ts = [tr.timestamp];
-trial_start = round(ts * fs) + off([tr.block]);
+trial_start = round(ts * fs) + off(tr_block);
 trial_end = trial_start(2:end) - 1;
-trial_end(cumsum(n_trials_per_block))=n;
+trial_end(cumsum(n_trials_per_block))=cumsum(n);
 
 % -- hemisphere transformation ---
 trials = hemisphere_transformation(tr, site, cfg);
@@ -51,21 +51,26 @@ for e = 1:numel(cfg.WINDOWS)
     W = cfg.WINDOWS(e);
     event_name = W.name;
     ev = Triggers.(event_name);
+    
+    b_ix=ismember(ev.blocks,blocks);
 
-    obs_samples = round(ev.ts * fs) + off(ev.blocks);
-    sur_samples = round(ev.surrogate_ts * fs) + off(ev.blocks);
+    obs_samples = round(ev.ts(b_ix) * fs) + off(ev.blocks(b_ix));
+    sur_samples = round(ev.surrogate_ts(:,b_ix) * fs) + off(ev.blocks(b_ix));
+    % gap-mask / invalid surrogates are marked as time==0; keep sample index 0
+    % so equalize_trigger_matrix can drop them (do not map through off)
+    sur_samples(ev.surrogate_ts(:, b_ix) == 0) = 0;
 
+    % Align epoch so t = 0 (trigger) lies on a bin edge; extend window if needed.
     width_raw = [floor(W.t_start_s * fs), ceil(W.t_end_s * fs)];
-    n_span = diff(width_raw) + 1;
-    n_use = n_span - mod(n_span, bin_ts);
-    width_native = [width_raw(1), width_raw(1)+ n_use - 1];
+    w_lo = floor(width_raw(1) / bin_ts) * bin_ts;
+    n_native = ceil((width_raw(2) - w_lo + 1) / bin_ts) * bin_ts;
+    width_native = [w_lo, w_lo + n_native - 1];
 
     for cn = 1:numel(cfg.CONDITIONS)
         S.condition(cn).label = cfg.CONDITIONS(cn).name;
 
         % --- find condition trials ---
-        n = length(trials);
-        cond_trials = true(1, n);
+        cond_trials = true(1, length(trials));
         params = cfg.CONDITIONS(cn).parameters;
         FN = fieldnames(params);
 
