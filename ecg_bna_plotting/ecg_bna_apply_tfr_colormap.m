@@ -1,14 +1,18 @@
 function cb = ecg_bna_apply_tfr_colormap(ax, measure, clim, varargin)
 %ECG_BNA_APPLY_TFR_COLORMAP  Apply colormap + CLim (+ optional colorbar).
 %
-%   Style 'summary' — population normalized TFRs (blue / white / red diverging).
-%   Style 'site' — same diverging map as summary.
+%   Pow/ITPC colormap (summary/site):
+%     observed, surrogate — nonnegative only; white (0) -> red (max), no blue.
+%     normalized — signed (blue = negative, white = 0, red = positive).
 %   Style 'fig2' — jet (legacy montage scaling).
 %
+%   'PlotMethod' — 'normalized' | 'observed' | 'surrogate' (recommended).
+%       If omitted, signed map is inferred from CLim(1) < 0.
 %   'ItpcColorbarTicks' true — Fig5-style tick labels on log-display ITPC.
 
 p = inputParser;
 addParameter(p, 'Style', 'summary');
+addParameter(p, 'PlotMethod', '');
 addParameter(p, 'Colorbar', false);
 addParameter(p, 'ColorbarTitle', '');
 addParameter(p, 'ColorbarLocation', 'eastoutside');
@@ -17,7 +21,7 @@ addParameter(p, 'ItpcColorbarTicks', false);
 parse(p, varargin{:});
 
 style = p.Results.Style;
-cm = local_tfr_colormap(measure, style, clim);
+cm = local_tfr_colormap(measure, style, clim, p.Results.PlotMethod);
 colormap(ax, cm);
 set(ax, 'CLim', clim);
 
@@ -44,19 +48,23 @@ if p.Results.ItpcColorbarTicks && strcmpi(measure, 'itpc') && strcmpi(style, 'su
 end
 end
 
-function cm = local_tfr_colormap(measure, style, clim)
+function cm = local_tfr_colormap(measure, style, clim, plot_method)
 n = 256;
 style = lower(style);
 measure = lower(measure);
+plot_method = lower(strtrim(char(plot_method)));
 
 switch style
     case {'summary', 'site'}
         base = local_blue_white_red_colormap(n);
-        if strcmp(measure, 'pow') || (numel(clim) == 2 && clim(1) < 0)
-            % Signed maps (pow z-score, normalized ITPC): full blue–white–red
+        signed_map = strcmp(plot_method, 'normalized');
+        if ~signed_map && isempty(plot_method) && numel(clim) == 2 && clim(1) < 0
+            signed_map = true;
+        end
+        if signed_map
             cm = base;
         else
-            % Nonnegative ITPC (observed / surrogate)
+            % observed / surrogate: pow & ITPC are nonnegative
             c_lim = clim(2);
             if isempty(c_lim) || isnan(c_lim) || c_lim <= 0
                 c_lim = 1;

@@ -238,9 +238,15 @@ for cn= 1:numel(data.(con))
     set(gca, 'xlim', [0 tfr_events.ticksamples(end)] + 0.5);
     
     %% Colormaps; eastoutside colorbar on every panel (hidden on line plots) => matched x-axis width.
-    clim_pow = ecg_bna_tfr_clim_aggregate('pow', collim{1}, 'Style', 'site', 'PlotMethod', PlotMethod);
-    clim_itpc = ecg_bna_tfr_clim_aggregate('itpc', collim{2}, 'Style', 'site', 'PlotMethod', PlotMethod);
-    clim_pha = ecg_bna_tfr_clim_aggregate('pow', collim{6}, 'Style', 'site', 'PlotMethod', PlotMethod);
+    % Condition-comparison fields live under data.(con) with con ~= 'condition'.
+    if strcmp(con, 'condition')
+        climPlotMethod = PlotMethod;
+    else
+        climPlotMethod = 'normalized';
+    end
+    clim_pow = ecg_bna_tfr_clim_aggregate('pow', collim{1}, 'Style', 'site', 'PlotMethod', climPlotMethod);
+    clim_itpc = ecg_bna_tfr_clim_aggregate('itpc', collim{2}, 'Style', 'site', 'PlotMethod', climPlotMethod);
+    clim_pha = ecg_bna_tfr_clim_aggregate('pow', collim{6}, 'Style', 'site', 'PlotMethod', climPlotMethod);
     cb_titles = cell(1, 6);
     cb_titles{1} = plot_tfr_colorbar_title('pow', PlotMethod, cfg);
     cb_titles{2} = plot_tfr_colorbar_title('itpc', PlotMethod, cfg);
@@ -250,12 +256,12 @@ for cn= 1:numel(data.(con))
         axes(ax); %#ok<LAXES>
         switch sp
             case 1
-                ecg_bna_apply_tfr_colormap(ax, 'pow', clim_pow, 'Style', 'site');
+                ecg_bna_apply_tfr_colormap(ax, 'pow', clim_pow, 'Style', 'site', 'PlotMethod', climPlotMethod);
             case 2
-                ecg_bna_apply_tfr_colormap(ax, 'itpc', clim_itpc, 'Style', 'site');
+                ecg_bna_apply_tfr_colormap(ax, 'itpc', clim_itpc, 'Style', 'site', 'PlotMethod', climPlotMethod);
             case 6
-                if strcmp(PlotMethod, 'normalized')
-                    ecg_bna_apply_tfr_colormap(ax, 'pow', clim_pha, 'Style', 'site');
+                if strcmp(climPlotMethod, 'normalized')
+                    ecg_bna_apply_tfr_colormap(ax, 'pow', clim_pha, 'Style', 'site', 'PlotMethod', climPlotMethod);
                 else
                     ecg_bna_apply_phase_colormap(ax, varargin{:});
                 end

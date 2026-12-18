@@ -30,6 +30,7 @@ cfg.lfp.foi = logspace(log10(2), log10(120), 60);
 cfg.lfp.timestep = 25 / 1010;
 cfg.lfp.frequency_bands = [1 3; 4 8; 8 14; 14 30; 30 50; 50 70; 70 120];
 cfg.lfp.n_permutations = cfg.n_permutations;
+cfg.lfp.compare_itpc_circular = 1;
 
 
 cfg.grand_avg.reprocess_sites = 1;

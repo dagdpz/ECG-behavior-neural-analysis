@@ -1237,6 +1237,7 @@ if with_colorbar
         opts = [opts, {'ItpcColorbarTicks', true}]; %#ok<AGROW>
     end
 end
+opts = [opts, {'PlotMethod', 'normalized'}]; %#ok<AGROW>
 ecg_bna_apply_tfr_colormap(ax, measure{sp}, clim, opts{:});
 end
 
